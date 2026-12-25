@@ -645,6 +645,8 @@ class TestDaclAssertion(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as base:
             base = Path(base)
+            # Do not rely on the ACL of the runner's temp folder: add one inheritable entry here.
+            icacls(str(base), "/grant", "*S-1-5-32-545:(OI)(CI)RX")
             inherited = base / "inherited"
             inherited.mkdir()
             self.assertTrue(inherited_dacl_aces(inherited))

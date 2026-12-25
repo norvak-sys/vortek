@@ -8,6 +8,7 @@ from __future__ import annotations
 if __name__ == "__main__":
     import _isolate  # noqa: F401,E402 - direkter Aufruf: Profilisolation
 import json
+import re
 import sys
 import threading
 import time
@@ -63,7 +64,9 @@ class LiveTelemetry(RouteBase):
     def spoken(self, request_id: str) -> str:
         status, _headers, raw = self.ask({"text": "Wie warm ist meine Grafikkarte?", "requestId": request_id})
         self.assertEqual(200, status, raw)
-        return "".join(str((e.get("data") or {}).get("text") or "") for e in self.events(raw))
+        text = "".join(str((e.get("data") or {}).get("text") or "") for e in self.events(raw))
+        # The capture time and age are digits too ("14:47:21" contains the value 47): drop them.
+        return re.sub(r"\d{4}-\d\d-\d\dT[\d:.]+Z|Alter: \d+ ms", "", text)
 
     def test_a_fresh_signed_value_is_spoken(self):
         self.assertIn("47", self.spoken("t-fresh"))

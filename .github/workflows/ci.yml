@@ -55,4 +55,5 @@ jobs:
         working-directory: ${{ matrix.crate }}
         run: |
           $env:FERRUM_TEST_PYTHON = (Get-Command python).Source
-          cargo test --locked
+          # The voice engine has real-time audio tests that drop frames when run in parallel.
+          if ('${{ matrix.crate }}' -eq 'voice-engine') { cargo test --locked -- --test-threads=1 } else { cargo test --locked }

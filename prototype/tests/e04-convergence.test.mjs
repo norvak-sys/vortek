@@ -141,7 +141,7 @@ test('E04: gemeinsamer Windows-Starter führt Gateway, JARVIS und Voice Engine z
   assert.match(starter, /\[string\]\$InputDevice/);
   assert.match(starter, /\[string\]\$OutputDevice/);
   assert.match(starter, /\[switch\]\$Stop/);
-  assert.match(starter, /\[switch\]\$AllowFcc/);
+  assert.doesNotMatch(starter, /AllowFcc|FccRoot/);
   assert.match(starter, /FERRUM_JARVIS_BIN/);
   assert.match(starter, /FERRUM_GATEWAY_TOKEN/);
   assert.match(starter, /Port \$GatewayPort ist belegt/);
