@@ -1,0 +1,297 @@
+{
+  "synthetic": true,
+  "description": "CA07-D2 shared conformance fixture between Voice-Engine and Cognitive-Platform contract (vortek.voice-integration.v1.1). All values are synthetic; no productive data.",
+  "upstream_contract": "Research/CA07-D1/CA07D1_VOICE_INTEGRATION_CONTRACT.md (vortek.voice-integration.v1.1)",
+  "voice_contract_release": "1.8.0",
+  "turn_id": {
+    "pattern": "^[A-Za-z0-9._:-]{1,64}$",
+    "forbidden_prefixes": [
+      "vpc_",
+      "crd_",
+      "Bearer "
+    ],
+    "format_description": "v<epoch_ms>-<pid>-<instance_seq>-<turn_counter>",
+    "unique_across_restarts": true,
+    "same_as_request_id": true,
+    "samples": [
+      "v1734768000123-4242-0-1",
+      "v1734768000123-4242-0-2",
+      "v1734768000999-4242-0-1"
+    ]
+  },
+  "playback": {
+    "event": "voice.playback",
+    "required_phases": [
+      "started",
+      "ended",
+      "cancelled",
+      "error"
+    ],
+    "correlation_field": "turnId",
+    "max_started_per_turn": 1,
+    "max_terminal_per_turn": 1,
+    "terminal_phases": [
+      "ended",
+      "cancelled",
+      "error"
+    ],
+    "terminal_requires_started": [
+      "ended"
+    ],
+    "allowed_without_started": [
+      "cancelled",
+      "error"
+    ],
+    "error_code_max_len": 64,
+    "started_means": "first sample at the output device (CPAL callback) or sink playback start",
+    "ended_means": "audio producer finished AND all buffered frames were output (queue drained); temporary empty queue is not an end",
+    "cancelled_means": "stopped before natural end (barge-in, stop, interrupt, preemption)",
+    "error_means": "device or decoder error, not cancelled",
+    "sample_events": [
+      {
+        "kind": "voice.playback",
+        "data": {
+          "phase": "started",
+          "turnId": "v1734768000123-4242-0-1"
+        }
+      },
+      {
+        "kind": "voice.playback",
+        "data": {
+          "phase": "ended",
+          "turnId": "v1734768000123-4242-0-1"
+        }
+      },
+      {
+        "kind": "voice.playback",
+        "data": {
+          "phase": "cancelled",
+          "turnId": "v1734768000123-4242-0-2"
+        }
+      },
+      {
+        "kind": "voice.playback",
+        "data": {
+          "phase": "error",
+          "turnId": "v1734768000123-4242-0-3",
+          "code": "audio_output_error"
+        }
+      }
+    ]
+  },
+  "turn_correlation": {
+    "preempted_events": [
+      {
+        "kind": "voice.turn",
+        "data": {
+          "phase": "preempted",
+          "turnId": "v1734768000123-4242-0-1",
+          "reason": "new_text_input"
+        }
+      },
+      {
+        "kind": "voice.barge_in",
+        "data": {
+          "phase": "preempted",
+          "turnId": "v1734768000123-4242-0-1",
+          "stopLatencyMs": 1.0
+        }
+      }
+    ],
+    "interrupt_event": {
+      "kind": "voice.interrupt",
+      "data": {
+        "phase": "stopped",
+        "turnId": "v1734768000123-4242-0-1",
+        "hadActiveTurn": true,
+        "latencyMs": 1.0
+      }
+    },
+    "error_event": {
+      "kind": "voice.error",
+      "data": {
+        "code": "brain_unavailable",
+        "message": "synthetic",
+        "retryable": false,
+        "context": "turn",
+        "turnId": "v1734768000123-4242-0-1"
+      }
+    },
+    "cancelled_turn_event": {
+      "kind": "voice.turn",
+      "data": {
+        "phase": "cancelled",
+        "turnId": "v1734768000123-4242-0-1",
+        "reason": "interrupt"
+      }
+    }
+  },
+  "cognitive": {
+    "provider": "cognitive",
+    "transport": "JarvisBrainAdapter",
+    "platform_url": "http://127.0.0.1:19890",
+    "route": "/v1/jarvis/ask",
+    "sse_proto": "ferrum.integration.v1",
+    "token_env": "NORVAK_VOICE_CHANNEL_TOKEN",
+    "token_min_len": 24,
+    "forbidden_token_envs": [
+      "FERRUM_GATEWAY_TOKEN",
+      "FERRUM_VOICE_TOKEN"
+    ],
+    "forbidden_direct_paths": [
+      "ollama",
+      "gateway",
+      "deterministic"
+    ],
+    "no_fallback": true,
+    "no_retry": true,
+    "request_fields": [
+      "text",
+      "requestId",
+      "voice",
+      "stream"
+    ],
+    "legacy_providers_preserved": [
+      "mock",
+      "jarvis",
+      "gateway",
+      "ollama"
+    ]
+  },
+  "integration_contract_release": "1.3.0",
+  "sequence": {
+    "contract": "vortek.voice-integration.v1 1.3.0 event_channel.sequence_rules",
+    "snapshot_boundary": "exact",
+    "snapshot_seq_equals_snapshot_data_seq": true,
+    "snapshot_state_includes_only_events_up_to_boundary": true,
+    "first_live_event_must_equal_snapshot_plus_one": true,
+    "lower_bound_tolerance": false,
+    "initial_event_loss_is_loss": true,
+    "initial_event_loss_code": "seq_gap",
+    "later_event_loss_is_loss": true,
+    "later_event_loss_code": "seq_gap",
+    "snapshot_in_stream_is_loss": true,
+    "snapshot_in_stream_code": "snapshot_resync",
+    "samples": [
+      {
+        "snapshot_seq": 10,
+        "next_event_seq": 11,
+        "result": "delivered"
+      },
+      {
+        "snapshot_seq": 10,
+        "next_event_seq": 12,
+        "result": "loss",
+        "error": "seq_gap"
+      },
+      {
+        "snapshot_seq": 10,
+        "last_live_seq": 11,
+        "next_event_seq": 13,
+        "result": "loss",
+        "error": "seq_gap"
+      },
+      {
+        "snapshot_seq": 10,
+        "mid_stream_snapshot": true,
+        "result": "loss",
+        "error": "snapshot_resync"
+      }
+    ]
+  },
+  "brain_stream_incomplete": {
+    "contract": "vortek.voice-integration.v1 1.3.0 route.sse_rules[3] und adapter_observations.brain_stream_incomplete",
+    "condition": "EOF without assistant.done or assistant.error, also after assistant.delta",
+    "code": "brain_stream_incomplete",
+    "retryable": false,
+    "retried": false,
+    "done_emitted": false,
+    "fallback_used": false,
+    "terminal_events": [
+      "assistant.done",
+      "assistant.error"
+    ],
+    "samples": [
+      {
+        "frames": [
+          "assistant.state",
+          "assistant.delta"
+        ],
+        "terminal_event": null,
+        "result": "error",
+        "code": "brain_stream_incomplete"
+      },
+      {
+        "frames": [
+          "assistant.state"
+        ],
+        "terminal_event": null,
+        "result": "error",
+        "code": "brain_stream_incomplete"
+      },
+      {
+        "frames": [
+          "assistant.delta",
+          "assistant.error"
+        ],
+        "terminal_event": "assistant.error",
+        "result": "error",
+        "code": "brain_unavailable"
+      },
+      {
+        "frames": [
+          "assistant.done"
+        ],
+        "terminal_event": "assistant.done",
+        "result": "ok"
+      }
+    ]
+  },
+  "preemption": {
+    "contract": "ferrum.voice.v1 1.8.0 voice.playback + vortek.voice-integration.v1 1.3.0",
+    "max_started_per_turn": 1,
+    "max_terminal_per_turn": 1,
+    "late_arm_guard_does_not_disarm_new_turn": true,
+    "late_frames_of_old_turn_not_queued": true,
+    "samples": [
+      {
+        "turnId": "v1734768000123-4242-0-1",
+        "events": [
+          {
+            "kind": "voice.playback",
+            "data": {
+              "phase": "started",
+              "turnId": "v1734768000123-4242-0-1"
+            }
+          },
+          {
+            "kind": "voice.playback",
+            "data": {
+              "phase": "cancelled",
+              "turnId": "v1734768000123-4242-0-1"
+            }
+          }
+        ]
+      },
+      {
+        "turnId": "v1734768000123-4242-0-2",
+        "events": [
+          {
+            "kind": "voice.playback",
+            "data": {
+              "phase": "started",
+              "turnId": "v1734768000123-4242-0-2"
+            }
+          },
+          {
+            "kind": "voice.playback",
+            "data": {
+              "phase": "ended",
+              "turnId": "v1734768000123-4242-0-2"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

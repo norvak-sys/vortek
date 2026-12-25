@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://norvak.local/schemas/vortek.action-result.v1.schema.json",
+  "title": "Vortek Action Result v1",
+  "description": "Terminales Ergebnis einer Aktion, ohne interne Gedankengaenge und ohne Secrets.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "document_type", "request_id", "activity_id", "status", "completed_at_utc"],
+  "properties": {
+    "schema": { "const": "vortek.action.v1" },
+    "document_type": { "const": "action_result" },
+    "request_id": { "type": "string", "pattern": "^req_[0-9a-f]{8,32}$" },
+    "activity_id": { "type": "string", "pattern": "^act_[0-9a-f]{8,32}$" },
+    "status": { "enum": ["succeeded", "failed", "denied", "cancelled", "timed_out", "expired", "rejected"] },
+    "completed_at_utc": { "type": "string", "format": "date-time" },
+    "result": { "type": "object" },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "retryable"],
+      "properties": {
+        "code": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,63}$" },
+        "message": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "retryable": { "type": "boolean" },
+        "user_message": { "type": "string", "maxLength": 240 }
+      }
+    },
+    "resource_usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["duration_ms"],
+      "properties": {
+        "duration_ms": { "type": "integer", "minimum": 0, "maximum": 600000 },
+        "cpu_ms": { "type": "integer", "minimum": 0 },
+        "peak_rss_mb": { "type": "number", "minimum": 0 },
+        "model_calls": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["approval_id", "status"],
+      "properties": {
+        "approval_id": { "type": "string", "pattern": "^apr_[0-9a-f]{8,32}$" },
+        "status": { "enum": ["not_required", "approved", "denied", "expired", "consumed"] },
+        "decided_at_utc": { "type": "string", "format": "date-time" }
+      }
+    },
+    "activity_event_ids": {
+      "type": "array",
+      "maxItems": 64,
+      "items": { "type": "string", "pattern": "^evt_[0-9a-f]{8,32}$" }
+    },
+    "progress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["made_progress"],
+      "properties": {
+        "made_progress": { "type": "boolean" },
+        "objective": { "type": "string", "minLength": 1, "maxLength": 240 }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "succeeded" } }, "required": ["status"] },
+      "then": { "required": ["result"] }
+    },
+    {
+      "if": { "properties": { "status": { "enum": ["failed", "denied", "cancelled", "timed_out", "expired", "rejected"] } }, "required": ["status"] },
+      "then": { "required": ["error"] }
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+# FERRUM gateway OPT-IN NVIDIA NIM configuration (live smoke test).
+#
+# Online inference is DISABLED by default. The default configuration
+# `config/ferrum-gateway.example.toml` uses mocks only. Use this file only when
+# you explicitly want NVIDIA-hosted inference. Never put an API key in this
+# file. The key comes from NVIDIA_API_KEY or the secure key store:
+#   ferrum-gateway key set nvidia-nim
+
+[server]
+bind = "127.0.0.1"
+port = 8787
+max_request_bytes = 1048576
+request_timeout_ms = 60000
+request_budget_ms = 60000
+audit_log = "logs/ferrum-audit-nvidia.jsonl"
+allowed_origin = "http://127.0.0.1:3000"
+default_model = "nvidia/nemotron-3.5-lightning-30b-a3b"
+provider_cooldown_ms = 60000
+slow_threshold_ms = 1000
+circuit_failure_threshold = 3
+daily_token_limit = 100000
+daily_request_limit = 100
+approval_ttl_ms = 30000
+
+[auth]
+token_env = "FERRUM_GATEWAY_TOKEN"
+
+# CLOUD mode: every request that is not sensitive/local-system goes to the
+# configured NVIDIA provider only when the client also sends the explicit
+# per-request data sharing consent "allow_cloud_context": true. cloud_opt_in =
+# true is the mode opt-in for external inference; without it the gateway
+# refuses to start in this mode. Without allow_cloud_context the gateway
+# answers HTTP 503 cloud_context_sharing_required and calls no upstream.
+[routing]
+mode = "cloud"
+cloud_opt_in = true
+
+# Single explicitly configured NVIDIA provider. No mock fallback: a failure is
+# reported honestly instead of silently answered by another provider.
+[[providers]]
+name = "nvidia-nim"
+kind = "nvidia_nim"
+base_url = "https://integrate.api.nvidia.com/v1"
+model = "nvidia/nemotron-3.5-lightning-30b-a3b"
+# Optional model override without editing this file:
+# model_env = "NVIDIA_MODEL"
+api_key_env = "NVIDIA_API_KEY"
+timeout_ms = 60000
+# Nemotron 3.5 Lightning is a reasoning model. Disable thinking and cap the
+# answer for a short, cheap live smoke test.
+enable_thinking = false
+max_tokens = 128

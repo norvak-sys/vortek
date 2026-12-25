@@ -1,0 +1,46 @@
+{
+  "schema": "ecosystem.technical.v1",
+  "version": "1.0.0",
+  "note": "Eingefrorene technische Identitäten nach B01 / ADR-07. Werden bei Markenwechsel nicht zwangsweise umbenannt.",
+  "protocols": {
+    "platform": "evolution.platform.v1",
+    "shared_ui_state": "evolution.shared_ui_state.v1",
+    "integration": "ferrum.integration.v1",
+    "voice": "ferrum.voice.v1",
+    "stdio": "e01b-stdio/1",
+    "telemetry_v2": "J04SIG2",
+    "telemetry_snapshot": "ferrum.telemetry.snapshot.v1"
+  },
+  "component_ids": [
+    "platform-runtime",
+    "resource-coordinator",
+    "ferrum-core",
+    "ferrum-jarvis",
+    "evolution-gateway",
+    "evolution-ui",
+    "evolution-memory",
+    "ferrum-voice",
+    "ollama-cuda",
+    "fcc-proxy",
+    "wallpaper-j04",
+    "client-simulator"
+  ],
+  "crypto": {
+    "j04_algorithm": "ES256/P-256",
+    "ksp_key_connection": "Ferrum Core J04SIG2 Signing v2"
+  },
+  "ports": {
+    "legacy_gateway": 8787,
+    "e04_gateway": 18787,
+    "e04_voice": 8788,
+    "e05_gateway": 19887,
+    "v05a_voice_lab": 8790,
+    "v05b_voice": 8788,
+    "e06a_gateway_isolated": 19987,
+    "e06a_voice_isolated": 9988,
+    "e06a_platform_isolated": 19890,
+    "e07a_memory_isolated": 19891,
+    "ollama_loopback": 11434,
+    "fcc_loopback": 8082
+  }
+}

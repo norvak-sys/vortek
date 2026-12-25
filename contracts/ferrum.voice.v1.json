@@ -1,0 +1,1022 @@
+{
+  "proto": "ferrum.voice.v1",
+  "release": "1.8.0",
+  "versioning": {
+    "current": "1.8.0",
+    "previous": "1.7.0",
+    "change": "CA07-D2: additives voice.playback {phase: started|ended|cancelled|error, turnId, code?} aus dem Ausgabegeraete-Pfad (CPAL-Callback bzw. File/Null-Sink), Turn-IDs v<epoch_ms>-<pid>-<counter> ueber Neustarts eindeutig, turnId in voice.error/voice.interrupt/voice.barge_in preempted und voice.turn preempted, Cognitive-Brain-Provider (JarvisBrainAdapter an Plattform-Port 19890, dediziertes Voice-Channel-Token NORVAK_VOICE_CHANNEL_TOKEN, kein Ollama-/Gateway-Direktpfad, kein Fallback, kein Retry, deterministischer Pfad deaktiviert). Keine Aenderung an Kalibrierung, Echo-Schutz, Barge-in-Fenstern oder bestehenden Legacy-Modi.",
+    "backward_compatible": true,
+    "policy": "Minor-Erhoehung nur bei additiven Request-/Statusfeldern; bestehende Clients ignorieren unbekannte Felder. Profil-/Request-Schema bleibt vortek.voice.calibration.v1."
+  },
+  "status": {
+    "description": "Antwort von GET /v1/voice/status, auch data von voice.snapshot",
+    "fields": {
+      "proto": "string",
+      "version": "string",
+      "state": "idle | listening | thinking | speaking | follow_up | interrupted | muted | offline | gaming",
+      "mode": "normal | gaming | offline",
+      "detail": "string, kurze menschenlesbare Beschreibung",
+      "listen_mode": "ptt | hands-free | wake | wake-followup | wake-gate | followup | active | muted | enroll | offline | calibrate",
+      "turn_id": "string | null",
+      "capturing": "boolean",
+      "ptt_down": "boolean",
+      "hands_free": "boolean",
+      "wake_word": "boolean",
+      "barge_in": "boolean",
+      "stt": "ProviderInfo",
+      "tts": "ProviderInfo",
+      "brain": "ProviderInfo",
+      "vad": "VadInfo",
+      "input": "InputInfo",
+      "output": "OutputInfo",
+      "audio": "AudioFrameData | null, letzter Analyseframe",
+      "last_metrics": "TurnMetrics | null",
+      "recent_metrics": "TurnMetrics[]",
+      "updated_ms": "integer",
+      "seq": "integer",
+      "muted": "boolean",
+      "followup_ms": "integer, konfiguriertes Gespraechsfenster nach Antwort/Wake (max. 120000 ueber Settings-API)",
+      "followup_remaining_ms": "integer | null, verbleibendes Gespraechsfenster in FollowUp",
+      "volume": "number 0..2",
+      "tts_speed": "number 0.5..2",
+      "wake": "WakeInfo { engine: hybrid|openwakeword|stt, active: openwakeword+stt|openwakeword|stt, available, model, threshold, sensitivity, detail }",
+      "voice_id": "VoiceIdStatus { enabled, available, enrolled, threshold, profilePath?, model?, detail, ... }",
+      "echo": "EchoInfo { mode: headset|speaker|off, guard_db, engine: webrtc-aec3-pure-rust|bypass, enabled, half_duplex, half_duplex_engaged, residual_margin_db, state: idle|cancelling|double_talk|half_duplex|off, reference_active, reference_dbfs, mic_dbfs, residual_dbfs, echo_suppression_db, measured_suppression_db, erle_db, erl_db, delay_ms, near_end_suspected, last_decision, accepted_barge_ins, rejected_barge_ins, processed_frames, measured_frames, processing_us_avg, processing_us_max }",
+      "settings": "SettingsView { settingsPath, persisted, tts_speed, volume, wake_sensitivity, wake_threshold, followup_ms, wake_phrases, hands_free, wake_word, muted, voice_profile, performance_profile, voice_id_enabled, voice_id_threshold, wake_engine, echo_mode, echo_cancellation, echo_half_duplex, echo_residual_margin_db }",
+      "calibration": "V06C-EARLY (additiv): CalibrationStatus { schema: vortek.voice.calibration.v1, phase: idle|noise_floor|speech_level|tempo|phrase_review|echo_check|gate_evaluation|review|applying|applied|cancelled|failed, status: default|session|stored|unsafe, status_text, session_active, step, step_index, total_steps, steps, measuring, duration_target_ms, measure_remaining_ms, measure_note?: string|null (Hinweis bei automatischer Verlängerung 3→6 s), noise_class?: stable|limited|unsuitable|null, noise_extended?: boolean, noise_warning?: boolean, noise_warning_available?: boolean, measure_run_id?: string|null (eindeutige Run-ID des aktuellen/letzten Messlaufs, Format measure-<phase>-<now_ms>), noise_p10_dbfs?: number|null, noise_p50_dbfs?: number|null, noise_p90_dbfs?: number|null, signal_integrity?: SignalIntegrity|null (alle Felder, Typen, Einheiten und Gueltigkeit: siehe calibration_center.signal_integrity_detail; nur aggregierte Diagnose, keine Audiodaten), save_opt_in, use_standard_phrases, can_start, start_blocked_reason?, aec_active, echo_skipped, device_name?, gates: GateResult[] (GateResult { id, passed, value, min?, max?, warn_max? }; max = Zielwert, warn_max = weitere statistische Warnschwelle), feedback: {step,passed,title,message}[], step_passed, live: LiveReading|null, proposal: CalibrationProfile|null, diff: {field,label,current,proposal,default,changed}[], profile_saved, profile_stored?, active_profile?, stored_warning?, drift, drift_text?, pre_roll_needs_restart, pre_roll_hint?, last_apply?, reset_message?, error?, acoustic: AcousticStatus { active, test_id, run_id, label, instruction, cue, expected, source, phase, outcome, passed, recognized, reason, guard_decision, timeout_ms, started_ms, deadline_ms, elapsed_ms, playback_done, fixture_available, provider?, live_raw_dbfs?, live_residual_dbfs?, live_reference_dbfs?, live_reference_active, live_vad_speech, live_vad_probability? (nur bei bedeutsamen Frames eingefroren), prepare_ms, window_ms, playing_started_ms, playback_done_ms?, played_ms?, ended_by?: playback_end|barge_in|timeout|abort|error, speech_detected, speech_vad_max?, speech_peak_raw_dbfs?, last_candidate?: {at_ms, decision, accepted, residual_dbfs, raw_dbfs, reference_dbfs, reference_active, recent_reference_dbfs, threshold_dbfs, margin_db, vad_probability, tail_guard}|null, rejection_reason?: string|null, final_raw_dbfs?, final_residual_dbfs?, final_reference_dbfs?, final_reference_active, final_vad_speech, final_vad_probability?, final_guard_decision (Abschlusswerte des stillen Nachlaufs, getrennt von live_*) }, presets: AcousticPreset[], fixtures: string[], echo_mode, disclaimer } V06C-USABLE: continue_standard_available (optionaler Pfad ohne Messung), standard_path, skipped_steps, adopted_steps, summary (Zeilen {step,label,status:adopted|warning|skipped|pending,text}); LastApply um adopted_steps/skipped_steps erweitert. Aktionen: begin, phrases_ok, retry, skip_step, skip_echo, accept_noise_warning, continue_standard, reopen_noise_floor, reopen_speech_level, reopen_tempo, reopen_phrase_review, reopen_echo_check, abort. Apply-Body optional adopt_steps (Teilmenge von noise_floor, speech_level, tempo, echo_check, phrases); nicht uebernommene Schritte behalten die unveraenderten Standardwerte, ungueltige Schrittnamen werden abgelehnt (calib_invalid_adopt_step)."
+    }
+  },
+  "description": "Lokale FERRUM Voice Engine V03: HTTP/SSE-Schnittstelle, Ereignisse, Audioanalyse und Brain-Adapter. Ergaenzt ferrum.integration.v1, bricht ihn nicht.",
+  "transport": {
+    "http": {
+      "bind_default": "127.0.0.1:8788",
+      "bind_config": "server.bind",
+      "auth": "Authorization: Bearer <token> fuer alle Routen",
+      "token_env": "FERRUM_VOICE_TOKEN",
+      "token_source_ui": "window.__FERRUM_CONFIG__.voiceToken oder .token (dieselbe lokale Token-Datei wie der Gateway-Demo-Start)",
+      "loopback_only": true
+    },
+    "sse": {
+      "endpoint": "/v1/voice/events",
+      "content_type": "text/event-stream",
+      "event_field": "event: <typ>",
+      "data_field": "data: <VoiceEvent JSON>",
+      "keep_alive_seconds": 15,
+      "first_event": "voice.snapshot"
+    },
+    "cors": {
+      "allowed_origins_config": "server.allowed_origins",
+      "allowed_origins_default": [
+        "http://127.0.0.1:3000",
+        "http://localhost:3000"
+      ],
+      "preflight_ok_status": 204,
+      "preflight_rejected_status": 403
+    }
+  },
+  "states": [
+    "idle",
+    "listening",
+    "thinking",
+    "speaking",
+    "follow_up",
+    "interrupted",
+    "muted",
+    "offline",
+    "gaming"
+  ],
+  "modes": [
+    "normal",
+    "gaming",
+    "offline"
+  ],
+  "audio_sources": [
+    "microphone",
+    "wav-file",
+    "synthetic",
+    "tts-output",
+    "manual"
+  ],
+  "envelope": {
+    "required": [
+      "proto",
+      "type",
+      "seq",
+      "ts_ms",
+      "data"
+    ],
+    "proto_value": "ferrum.voice.v1",
+    "fields": {
+      "proto": "string, immer ferrum.voice.v1",
+      "type": "string, Ereignistyp",
+      "seq": "integer, monoton steigende Sequenznummer der Engine",
+      "ts_ms": "integer, Unix-Zeitstempel in Millisekunden",
+      "data": "object, typabhaengige Nutzlast"
+    }
+  },
+  "turn_ids": {
+    "format": "v<epoch_ms>-<pid>-<counter>",
+    "uniqueness": "eindeutig ueber Neustarts (Startzeit-Praefix + Prozess-ID + monotoner Zaehler); regex [A-Za-z0-9._:-]{1,64}, nie beginnend mit vpc_|crd_|Bearer ",
+    "correlation": "dieselbe turnId steht als requestId im Brain-HTTP-Request (JarvisBrainAdapter) und als data.turnId in allen relevanten voice.*-Events (voice.turn, voice.stt, voice.brain, voice.tts, voice.playback, voice.error, voice.barge_in, voice.interrupt)"
+  },
+  "playback": {
+    "source": "CPAL-Ausgabe-Callback (F32/I16/U16) bzw. File/Null-Sink; Callback sendet nur nichtblockierende Signale ueber einen Kanal, JSON/Log/SSE ausserhalb des Callbacks",
+    "started": "erstes Sample am Ausgabegeraet fuer den Turn",
+    "ended": "erst nach abgeschlossenem Audio-Produzenten und vollstaendiger Ausgabe aller gepufferten Frames (Queue geleert); temporaer leere Queue ist kein Wiedergabeende",
+    "cancelled": "Stopp/Barge-in/Interrupt/Preemption vor dem natuerlichen Ende, eindeutig der turnId zugeordnet",
+    "error": "Geraete-/Decoder-Fehler mit code (<=64 Zeichen), nicht als cancelled; von der Plattform als audio_error zu behandeln"
+  },
+  "events": {
+    "voice.snapshot": "data = EngineStatus (vollstaendiger Zustand, erster SSE-Event und nach Lag)",
+    "voice.state": "data = { state, detail, mode, listenMode, turnId, capturing, followupRemainingMs? }",
+    "voice.audio": "data = AudioFrameData (echte Analyse aus Eingabe oder TTS-Ausgabe)",
+    "voice.stt": "data = { turnId, provider, mock, transcript, chars, ms, audioMs, error? }",
+    "voice.brain": "data = { turnId, provider, mock, firstDeltaMs?, totalMs?, chars, sentences, error? }",
+    "voice.tts": "data = { turnId, provider, mock, segment, text, ms, audioMs, bytes, error? }",
+    "voice.turn": "data = { phase: start|final|cancelled|preempted|discarded|empty|wake_only, turnId?, source?: ptt|hands-free|wake-word|barge-in|api, reason?, outcome?: completed|clarify|stopped|cancelled|wake_only|empty_transcript|rejected|ended|error, code?, ... }; final outcome=stopped ist die Stopp-Phrase-Semantik; preempted traegt die turnId des verdraengten Turns; ausfuehrliche Metriken zusaetzlich in voice.metrics",
+    "voice.metrics": "data = TurnMetrics { ..., outcome: completed|clarify|stopped|cancelled }",
+    "voice.error": "data = { code, message, retryable, context?, turnId? } (turnId ist fuer Turn-Fehler gesetzt und dokumentiert)",
+    "voice.wake": "data = { matched, engine: openwakeword|stt-gate, phrase?, hasCommand?, sttMs?, reason?, score?, threshold?, inferMs?, detail? }",
+    "voice.mode": "data = { mode, state }",
+    "voice.ptt": "data = { pressed }",
+    "voice.listen": "data = { enabled }",
+    "voice.barge_in": "data = { phase: detected, turnId, latencyMs } | { phase: stop, turnId, latencyMs? } | { phase: preempted, turnId, stopLatencyMs } (preempted traegt die turnId des verdraengten Turns)",
+    "voice.playback": "CA07-D2 (additiv): data = { phase: started|ended|cancelled|error, turnId, segment?, code? (<=64, nur bei error) }. started = erstes Sample am Ausgabegeraet (CPAL-Callback; bei File/Null-Sink der tatsaechliche Wiedergabebeginn); ended = Audio-Produzent abgeschlossen UND Ausgabe-Queue vollstaendig geleert bzw. letztes gepuffertes Sample ausgegeben (temporaer leere Queue zwischen Segmenten ist kein Ende); cancelled = Wiedergabe vor dem natuerlichen Ende beendet (Barge-in/Stopp/Interrupt/Preemption); error = Geraete-/Decoder-Fehler (nicht cancelled). Je turnId hoechstens ein started und ein terminales Event; cancelled/error ohne started zulaessig. Callback erfasst nur nichtblockierend, JSON/Log/SSE ausserhalb des Audio-Callbacks.",
+    "voice.interrupt": "CA07-D2 (dokumentiert): data = { phase: stopped, turnId: string|null, hadActiveTurn, latencyMs }; turnId ist die turnId des abgebrochenen Turns, falls vorhanden.",
+    "voice.stream": "CA07-D2 (dokumentiert): data = { phase: start|end, turnId, index, text?, provider?, model?, mock?, voice?, sampleRate?, audioMs? } (Synthese-/Streaming-Grenze, keine Wiedergabequelle).",
+    "voice.router": "CA07-D2 (dokumentiert): data = { phase: deterministic, turnId, topic, available, live, trust, usedFields, text, meta }; im Cognitive-Modus nie emittiert.",
+    "voice.answer_delta": "CA07-D2 (dokumentiert): data = { turnId, delta, text, chars } (nur Anzeige/Streaming, keine Wiedergabequelle).",
+    "voice.clarify": "data = { phase: clarify, turnId, transcript, question } (ehrliche Rueckfrage bei wahrscheinlicher STT-Verwechslung)",
+    "voice.muted": "data = { muted, state }",
+    "voice.settings": "data = { restartRequired: boolean, settings: SettingsView }",
+    "voice.echo": "V05B-HF02: data = { phase: settings, mode, enabled, halfDuplex, residualMarginDb, state } | { phase: barge_in_suppressed, reason: echo|half_duplex, halfDuplex, residualDbfs, referenceDbfs, measuredSuppressionDb, erleDb, delayMs, rejectedBargeIns }",
+    "voice.voiceid": "data = { phase: enroll_started|enroll_ok|enroll_error|delete_ok|delete_error|verify?, action, status: VoiceIdStatus, data?, code?, message? }",
+    "voice.calibration": "V06C-EARLY (additiv): data = CalibrationStatus (vollstaendiger Kalibrier- und Akustik-Testzustand; enthaelt keine Rohdaten und keine Biometrie)"
+  },
+  "provider_info": {
+    "fields": {
+      "id": "string",
+      "provider": "string, z. B. local-worker | mock-stt | mock-tts | mock-brain | jarvis | gateway",
+      "model": "string | null",
+      "mock": "boolean, true = klar gekennzeichneter Mock",
+      "note": "string, optional"
+    }
+  },
+  "input_info": {
+    "fields": {
+      "backend": "string, z. B. cpal-wasapi | wav-file | mock",
+      "device": "string",
+      "source": "microphone | wav-file | synthetic | manual",
+      "live": "boolean, nur true bei echter Aufnahme"
+    }
+  },
+  "output_info": {
+    "fields": {
+      "backend": "string, z. B. cpal-wasapi | wav-file | null | mock",
+      "device": "string",
+      "live": "boolean, true nur bei echter Lautsprecherausgabe",
+      "mock": "boolean"
+    }
+  },
+  "vad_info": {
+    "fields": {
+      "provider": "string, z. B. energy",
+      "threshold_db": "number",
+      "noise_margin_db": "number",
+      "speech_start_ms": "integer",
+      "speech_end_ms": "integer",
+      "max_speech_ms": "integer",
+      "barge_in_min_ms": "integer",
+      "note": "string"
+    }
+  },
+  "audio_frame": {
+    "fields": {
+      "source": "microphone | wav-file | synthetic | tts-output | manual",
+      "live": "boolean, nur true bei echter Live-Aufnahme oder Live-Lautsprecherausgabe",
+      "mock": "boolean, true bei Mock-STT/Mock-TTS/Mock-Brain-Anteil",
+      "provider": "string",
+      "level": "number 0..1, RMS-Pegel normiert",
+      "rms_dbfs": "number, Pegel in dBFS",
+      "peak": "number 0..1",
+      "bass": "number 0..1, niedrige Frequenzbaender",
+      "mid": "number 0..1, mittlere Frequenzbaender",
+      "treble": "number 0..1, hohe Frequenzbaender",
+      "bands": "number[24], logarithmisch verteilte Frequenzbaender 0..1",
+      "speech": "boolean, VAD-Spracheaktivitaet",
+      "vad_probability": "number 0..1, VAD-Wahrscheinlichkeit (Energy-VAD)",
+      "turn_id": "string | null"
+    },
+    "honesty_rules": [
+      "Mock-Audio traegt mock=true und wird in der UI nie als echtes Live-Audio bezeichnet.",
+      "wav-file, synthetic und Dateisenken tragen live=false.",
+      "Die UI verwendet bei verbundener Engine nur frische echte Frames; sonst neutrale Nullwerte, nie Browser-Synthetik."
+    ]
+  },
+  "turn_metrics": {
+    "fields": {
+      "turn_id": "string",
+      "mode": "string",
+      "speech_ms": "number",
+      "stt_ms": "number | null",
+      "stt_audio_ms": "number | null",
+      "brain_first_delta_ms": "number | null",
+      "brain_total_ms": "number | null",
+      "tts_first_segment_ms": "number | null",
+      "tts_total_ms": "number | null",
+      "tts_segments": "integer",
+      "tts_audio_ms": "number",
+      "playback_ms": "number",
+      "audio_frames": "integer",
+      "ttfa_ms": "number | null, Ende der Sprache bis Beginn der ersten Audioausgabe",
+      "total_ms": "number | null",
+      "interrupted": "boolean",
+      "stt_mock": "boolean",
+      "tts_mock": "boolean",
+      "brain_mock": "boolean",
+      "stt_provider": "string | null",
+      "tts_provider": "string | null",
+      "brain_provider": "string | null",
+      "transcript_chars": "integer"
+    }
+  },
+  "endpoints": {
+    "GET /health": {
+      "auth": true,
+      "response": "{ ok, service: 'ferrum-voice', version, proto, state, mode, providers: { stt, tts, brain }, input, output, mock }"
+    },
+    "GET /v1/voice/status": {
+      "auth": true,
+      "response": "EngineStatus"
+    },
+    "GET /v1/voice/events": {
+      "auth": true,
+      "response": "SSE-Strom von VoiceEvent"
+    },
+    "GET /v1/voice/devices": {
+      "auth": true,
+      "response": "{ available, backend, inputs, outputs, activeInput, activeOutput, error? }",
+      "note": "Auf Linux/Cloud ohne CPAL: available=false mit error; auf Windows: cpal-wasapi Geraeteliste."
+    },
+    "GET /v1/voice/wake": {
+      "auth": true,
+      "response": "EngineStatus (aktueller Zustand, praktisch fuer UI-Polling)"
+    },
+    "POST /v1/voice/ptt": {
+      "auth": true,
+      "body": {
+        "pressed": "boolean"
+      },
+      "response": "{ ok, pressed, status: EngineStatus }",
+      "errors": [
+        "400 invalid_body",
+        "409 muted",
+        "503 offline/engine"
+      ]
+    },
+    "POST /v1/voice/listen": {
+      "auth": true,
+      "body": {
+        "enabled": "boolean"
+      },
+      "response": "{ ok, enabled, status: EngineStatus }"
+    },
+    "POST /v1/voice/wake": {
+      "auth": true,
+      "body": {
+        "enabled": "boolean"
+      },
+      "response": "{ ok, enabled, status: EngineStatus }"
+    },
+    "POST /v1/voice/mode": {
+      "auth": true,
+      "body": {
+        "mode": "normal | gaming | offline"
+      },
+      "response": "{ ok, mode, status: EngineStatus }",
+      "errors": [
+        "400 invalid_mode",
+        "503 offline/engine"
+      ]
+    },
+    "POST /v1/voice/interrupt": {
+      "auth": true,
+      "body": {},
+      "response": "{ ok, status: EngineStatus }"
+    },
+    "POST /v1/voice/mute": {
+      "auth": true,
+      "body": {
+        "muted": "boolean"
+      },
+      "response": "{ ok, muted, status: EngineStatus }",
+      "note": "Mute stoppt Aufnahme, blockiert PTT (409 muted) und bricht laufende Turns ab; Unmute kehrt in den Basis-Zustand zurueck."
+    },
+    "GET /v1/voice/settings": {
+      "auth": true,
+      "response": "{ ok, settings: SettingsView, voiceId: VoiceIdStatus, wake: WakeInfo, devices: { input, output } }"
+    },
+    "POST /v1/voice/settings": {
+      "auth": true,
+      "body": "SettingsPatch (alle Felder optional)",
+      "response": "{ ok, restartRequired: boolean, settings: SettingsView, status: EngineStatus } (restartRequired=true bei Geraeteaenderungen input_device/output_device)",
+      "errors": [
+        "400 invalid_settings",
+        "503 offline/engine"
+      ]
+    },
+    "GET /v1/voice/voiceid": {
+      "auth": true,
+      "response": "{ ok, voiceId: VoiceIdStatus }"
+    },
+    "POST /v1/voice/voiceid/enroll": {
+      "auth": true,
+      "body": "{ durationMs?: integer }",
+      "response": "{ ok, enrolling: true, status: EngineStatus }",
+      "errors": [
+        "409 muted",
+        "409 voiceid_unavailable",
+        "503 offline/engine"
+      ]
+    },
+    "POST /v1/voice/voiceid/delete": {
+      "auth": true,
+      "body": {},
+      "response": "{ ok, voiceId: VoiceIdStatus }"
+    },
+    "GET /v1/voice/calibration": {
+      "auth": true,
+      "response": "{ ok, calibration: CalibrationStatus }"
+    },
+    "POST /v1/voice/calibration/session": {
+      "auth": true,
+      "body": {
+        "consent": "boolean (Pflicht, sonst 400 calib_consent_required)",
+        "save_opt_in": "boolean",
+        "use_standard_phrases": "boolean?"
+      },
+      "response": "{ ok, calibration: CalibrationStatus }",
+      "errors": [
+        "400 calib_consent_required | calib_invalid_json",
+        "409 calib_busy | calib_session_active | calib_aec_inactive"
+      ],
+      "note": "Exklusiver Kalibriermodus: listen_mode=calibrate, keine Turn-/Wake-Erkennung, LLM wird nie aufgerufen."
+    },
+    "DELETE /v1/voice/calibration/session": {
+      "auth": true,
+      "response": "{ ok, calibration: CalibrationStatus }",
+      "note": "Bricht die Sitzung ab und verwirft sie; aktive Einstellungen bleiben unveraendert."
+    },
+    "POST /v1/voice/calibration/session/step": {
+      "auth": true,
+      "body": {
+        "action": "begin | phrases_ok | retry | skip_echo | abort | accept_noise_warning"
+      },
+      "response": "{ ok, calibration: CalibrationStatus }",
+      "errors": [
+        "400 calib_invalid_action",
+        "409 calib_no_session | calib_step_running | calib_invalid_phase | calib_aec_inactive | device_changed | calib_timeout | calib_no_noise_warning | calib_noise_not_acceptable"
+      ]
+    },
+    "POST /v1/voice/calibration/session/apply": {
+      "auth": true,
+      "body": {
+        "target": "session_only | save_opt_in"
+      },
+      "response": "{ ok, calibration: CalibrationStatus }",
+      "errors": [
+        "400 calib_invalid_target | calib_persist_not_opted_in | calib_store_unavailable",
+        "409 calib_no_session | calib_invalid_phase | device_changed"
+      ]
+    },
+    "DELETE /v1/voice/calibration/profile?confirm=true": {
+      "auth": true,
+      "body": "optional { confirm: boolean }",
+      "response": "{ ok, calibration: CalibrationStatus }",
+      "errors": [
+        "400 calib_confirm_required",
+        "409 calib_session_active"
+      ]
+    },
+    "POST /v1/voice/calibration/reset": {
+      "auth": true,
+      "body": {
+        "scope": "session | profile | all",
+        "confirm": "boolean (Pflicht fuer profile/all)"
+      },
+      "response": "{ ok, calibration: CalibrationStatus }",
+      "errors": [
+        "400 calib_confirm_required | calib_invalid_scope",
+        "409 calib_session_active"
+      ]
+    },
+    "POST /v1/voice/calibration/acoustic-test": {
+      "auth": true,
+      "body": {
+        "preset": "echo_only | natural | stopp | warte_mal | moment_mal | wait | hold_on | das_reicht",
+        "source": "tts | fixture (optional, Default tts)"
+      },
+      "response": "{ ok, calibration: CalibrationStatus }",
+      "errors": [
+        "400 calib_invalid_preset | calib_invalid_source | calib_fixture_missing | calib_fixture_invalid",
+        "409 calib_busy | calib_session_active | calib_aec_inactive"
+      ],
+      "note": "LLM-unabhaengig: echte Qwen3-TTS-Wiedergabe (oder Fixture), echtes Mikrofon, AEC und Echo-Guard; harte Timeouts, jederzeit abbrechbar."
+    },
+    "POST /v1/voice/calibration/acoustic-test/abort": {
+      "auth": true,
+      "body": {},
+      "response": "{ ok, calibration: CalibrationStatus }"
+    }
+  },
+  "error_shape": {
+    "error": {
+      "code": "string, z. B. unauthorized | invalid_mode | engine_busy | provider_error | not_found",
+      "message": "string",
+      "retryable": "boolean"
+    }
+  },
+  "brain_adapters": {
+    "jarvis": {
+      "provider": "jarvis",
+      "transport": "HTTP an gateway_url (Standard http://127.0.0.1:8787), Token aus FERRUM_GATEWAY_TOKEN",
+      "purpose": "Standardweg fuer das echte JARVIS-Gehirn ueber den lokalen Gateway-Adapter (ferrum.integration.v1 bleibt unveraendert)",
+      "expects": "streaming-faehige Chat-Completion-Antwort des Gateways; Zeitlimit brain.timeout_ms"
+    },
+    "gateway": {
+      "provider": "gateway",
+      "transport": "HTTP an gateway_url, Token aus FERRUM_GATEWAY_TOKEN, Modell brain.model",
+      "purpose": "Direkter Gateway-Chat (OpenAI-kompatible Antwort)"
+    },
+    "cognitive": {
+      "provider": "cognitive",
+      "transport": "JarvisBrainAdapter POST {brain.gateway_url}/v1/jarvis/ask, SSE ferrum.integration.v1; Standard-URL http://127.0.0.1:19890; Token aus brain.token_env (NORVAK_VOICE_CHANNEL_TOKEN, dediziert, mindestens 24 Zeichen, nicht Gateway- oder Engine-Token)",
+      "purpose": "CA07-D2 Cognitive-Modus: einziger Brain-Pfad ist die Cognitive Runtime auf Port 19890; direkte Ollama-/Gateway-Brain-Aufrufe, Companion-Gateway, stiller Fallback und automatischer Retry sind ausgeschlossen; deterministischer Telemetriepfad ist deaktiviert; Legacy-Modi (ollama|jarvis|gateway|mock) bleiben erhalten und werden nie automatisch aktiviert"
+    },
+    "mock": {
+      "provider": "mock-brain",
+      "mock": true,
+      "purpose": "Deterministischer Offline-Test ohne Brain; in Status, Events und UI als MOCK gekennzeichnet"
+    },
+    "codex_integration": "Ein eigener Brain-Adapter implementiert das SharedBrain-Trait in voice-engine/src/providers/mod.rs (oder setzt [brain] provider/url/token_env) und liefert Text-Deltas/Streaming; die Voice Engine bleibt davon unabhaengig austauschbar."
+  },
+  "compatibility": {
+    "integration_contract": "ferrum.integration.v1 unveraendert; scripts/e01_contract_check.py bleibt 30/30",
+    "v02_compatibility": "Neue Config-Felder sind optional; V03-Standardwerte liegen in voice-engine.example.toml und scripts/start-ferrum.ps1. Bestehende V01/V02-Routen und Ereignisse bleiben erhalten.",
+    "ui_states_note": "Die UI kennt zusaetzlich follow_up und muted (plus interrupted/gaming/inaktiv-spezifische Darstellung)."
+  },
+  "stage": "v03",
+  "calibration_center": {
+    "version": "V06C-USABLE-CALIBRATION-CENTER",
+    "schema": "vortek.voice.calibration.v1",
+    "profile_path": "%LOCALAPPDATA%/NORVAK/Vortek/calibration/calibration.v1.json (+ calibration.v1.last-good.json, fixtures/*.wav nur statisch)",
+    "disclaimer": "Kalibrierung ist eine Komfort- und Qualitaetsfunktion, keine Authentisierung.",
+    "protects": [
+      "Echo-Guard und AEC (nie abgeschaltet oder pauschal abgesenkt)",
+      "350-ms-Barge-Fenster und +6-dB-Reserve bleiben unveraendert",
+      "Qwen3-TTS 1.7B und persoenliche Sprachprofile bleiben erhalten",
+      "kein stiller Fallback und kein automatischer Modell-/Providerwechsel",
+      "keine dauerhaften Rohaufnahmen",
+      "keine Biometrie in Logs/Exporten",
+      ".ferrum-Verzeichnisse unveraendert"
+    ],
+    "acoustic_test": "LLM-unabhaengig (kein Ollama-Aufruf): echte TTS-Wiedergabe oder Fixture, echte Mikrofonverarbeitung/AEC/Echo-Guard, harte Timeouts (Vorbereitung 30 s, Wiedergabe 15 s, Nachlauf 1,2 s), jederzeit abbrechbar; Diagnose je Lauf (run_id): Ereignis-Snapshot des Sprechversuchs (Guard-Entscheidung, Residual, Akzeptanzschwelle, Abstand, Ablehnungsgrund), getrennte Abschlusswerte des stillen Nachlaufs, ended_by (playback_end|barge_in|timeout|abort|error), prepare_ms/window_ms/played_ms getrennt",
+    "adaptive_calibration": {
+      "noise_statistic": "p90-p10 der Frame-Pegel (robust) statt Min-Max; Ausreißer (>12 dB über Median) werden separat gezaehlt (outlier_frames/outlier_ratio/outlier_excess_db) und aus der robusten Statistik ausgeschlossen",
+      "experimental_limits_db": {
+        "stable_max": 6.0,
+        "warn_max": 9.0
+      },
+      "classification": "Drei Qualitaetsstufen (wire ids): stable = Suitable (alle harten Kriterien bestehen und alle statistischen Zielwerte erfuellt: stability <= 6 dB, outlier_ratio <= 0.05, quiet_ratio <= 0.02); limited = Limited (technisch brauchbares Signal, kein hartes Kriterium verletzt, mindestens ein statistischer Zielwert ueberschritten; auch stability > 9 dB bleibt Limited und ist nie allein Unsuitable); unsuitable = Unsuitable (fehlende Frames, Audiofehler, echte Nullwerte, silent_ratio > 0.30, ungueltige aktive Referenz, Clipping, technische Unterbrechungen > 0.02 oder > 150 ms, Sprachkontamination > 0.10 -> erneut messen, kein Warnpfad).",
+      "extension": "Bei Limited (technisch brauchbar, statistisch auffaellig) wird die Messung einmalig automatisch von 3 s auf 6 s verlaengert (measure_note); das gesamte Fenster (200 Frames) wird konsistent ausgewertet. Danach: weiterhin Limited -> expliziter Warnpfad accept_noise_warning oder erneut messen. Keine automatische Wiederholungsschleife, keine zweite Verlaengerung, keine automatische Speicherung ungeeigneter Parameter.",
+      "gates": [
+        "noise_stability_max",
+        "noise_outliers_max",
+        "noise_relative_dips_max",
+        "clipping_max",
+        "noise_speech_max",
+        "noise_silence_max",
+        "noise_missing_frames_max",
+        "noise_audio_errors_max",
+        "noise_zero_frames_max",
+        "noise_active_reference_valid",
+        "noise_interruptions_max",
+        "noise_interruption_longest_max"
+      ],
+      "signal_integrity": "V06C-PRACTICAL: Diagnosepegel bis -140 dBFS; echte digitale Nullwerte, nahezu stumme Frames (< -120 dBFS) und relative Pegelabfaelle getrennt; relative Pegelabfaelle (quiet_*) sind statistische Pegelauffaelligkeiten und werden NICHT als technische Unterbrechungen gezaehlt; dropout_* = Null + nahezu stumm; interruption_* = fehlend + dropout (nur technische Unterbrechungen); aktive Referenz mit Gueltigkeit; Stille/Unterdrueckung eigenes Gate noise_silence_max (nicht bestaetigt); Live- und Final-Sprachanteil identisch; Run-ID und eine aggregierte Log-Zeile je Lauf; nur Aggregate, keine Rohdaten.",
+      "signal_integrity_detail": {
+        "numeric_floor_dbfs": {
+          "value": -140.0,
+          "unit": "dBFS",
+          "meaning": "Numerische Untergrenze fuer sehr kleine Pegel und echte Nullwerte. Kein Messwert und kein Hinweis auf Signalunterdrueckung allein. Frames darunter werden auf -140.0 gesetzt und in frames_at_floor gezaehlt."
+        },
+        "silence_classification": {
+          "zero_frames": "Anzahl Frames, deren Samples alle exakt 0.0 sind (echte digitale Null).",
+          "near_silent_frames": "Anzahl nicht-null Frames mit RMS < -120 dBFS (z. B. Dither-/Restpegel), aber > numerische Untergrenze; eigene Kategorie.",
+          "silent_frames": "zero_frames + near_silent_frames (absolute Stille bzw. nahezu stumm).",
+          "quiet_frames": "Relative Pegelabfaelle: aktive, nicht-null Frames >= -120 dBFS, die mehr als 15 dB unter dem aktiven Median liegen. Rein statistische Pegelauffaelligkeit, KEINE technische Unterbrechung. Nur bei active_reference_valid = true aussagekraeftig; sonst 0.",
+          "dropout_frames": "zero_frames + near_silent_frames (absolute empfangene Aussetzer). Relative Pegelabfaelle sind NICHT enthalten.",
+          "interruption_frames": "missing_frames + dropout_frames (nur technische Unterbrechungen: fehlende, echte Null- und nahezu stumme Frames). Relative Pegelabfaelle sind NICHT enthalten."
+        },
+        "active_reference": {
+          "definition": "Aktive Frames sind nicht-null Frames mit Pegel >= -120 dBFS.",
+          "validity": "active_reference_valid = true nur wenn active_frames >= 5 und active_frames / received_frames >= 0.20.",
+          "median": "active_median_dbfs ist der Median der aktiven Frames. Bei ungueltiger Referenz ist die Kennzeichnung massgeblich; Gate noise_active_reference_valid schlaegt fehl (harte Blockade).",
+          "stability": "stability_db = active_p90_dbfs - active_p10_dbfs der aktiven Frames.",
+          "outliers": "outlier_frames zaehlt aktive Frames > active_median_dbfs + 12 dB. Ausreisser sind statistisch (Ziel 5 %, weitere Warnschwelle 10 %).",
+          "speech": "speech_ratio zaehlt aktive, per VAD voiced erkannte Frames > active_median_dbfs + 10 dB geteilt durch received_frames (0 bei ungueltiger Referenz). Sprachkontamination (> 0.10) bedeutet erneut messen, kein Warnpfad."
+        },
+        "fields": {
+          "run_id": {
+            "type": "string",
+            "unit": "-",
+            "range": "measure-<phase>-<now_ms>",
+            "validity": "eindeutig je Messlauf; identisch in Status.measure_run_id, NoiseSummary.run_id, SignalIntegrity.run_id und Log measure=begin/noise=finished",
+            "description": "Run-ID des Messlaufs."
+          },
+          "p10_dbfs": {
+            "type": "number",
+            "unit": "dBFS",
+            "range": "-140.0..0.0",
+            "validity": "alle empfangenen Frames, 10. Perzentil (nearest rank); -140.0 ist numerische Untergrenze",
+            "description": "P10 der Frame-RMS-Pegel."
+          },
+          "p50_dbfs": {
+            "type": "number",
+            "unit": "dBFS",
+            "range": "-140.0..0.0",
+            "validity": "alle empfangenen Frames, Median",
+            "description": "P50 der Frame-RMS-Pegel."
+          },
+          "p90_dbfs": {
+            "type": "number",
+            "unit": "dBFS",
+            "range": "-140.0..0.0",
+            "validity": "alle empfangenen Frames, 90. Perzentil",
+            "description": "P90 der Frame-RMS-Pegel."
+          },
+          "frames_at_floor": {
+            "type": "integer",
+            "unit": "frames",
+            "range": "0..received_frames",
+            "validity": "Frames mit Pegel <= -140.0 dBFS (numerische Untergrenze)",
+            "description": "Anzahl Frames an der numerischen Untergrenze; umfasst echte Nullwerte und extrem leise Nicht-Null-Frames."
+          },
+          "active_frames": {
+            "type": "integer",
+            "unit": "frames",
+            "range": "0..received_frames",
+            "validity": "nicht-null und >= -120 dBFS",
+            "description": "Anzahl aktiver Frames."
+          },
+          "active_ratio": {
+            "type": "number",
+            "unit": "ratio",
+            "range": "0.0..1.0",
+            "validity": "active_frames / expected_frames, auf 0.001 gerundet",
+            "description": "Anteil aktiver Frames."
+          },
+          "active_median_dbfs": {
+            "type": "number",
+            "unit": "dBFS",
+            "range": "-140.0..0.0",
+            "validity": "nur aussagekraeftig wenn active_reference_valid = true; sonst informativ",
+            "description": "Median der aktiven Frames."
+          },
+          "active_reference_valid": {
+            "type": "boolean",
+            "unit": "-",
+            "range": "true|false",
+            "validity": "active_frames >= 5 und active_ratio >= 0.20",
+            "description": "Gueltigkeit des aktiven Referenzmedians."
+          },
+          "active_p10_dbfs": {
+            "type": "number",
+            "unit": "dBFS",
+            "range": "-140.0..0.0",
+            "validity": "aktive Frames, 10. Perzentil; -140.0 wenn keine aktiven Frames",
+            "description": "P10 der aktiven Frames (Basis Stabilität)."
+          },
+          "active_p90_dbfs": {
+            "type": "number",
+            "unit": "dBFS",
+            "range": "-140.0..0.0",
+            "validity": "aktive Frames, 90. Perzentil; -140.0 wenn keine aktiven Frames",
+            "description": "P90 der aktiven Frames (Basis Stabilität)."
+          },
+          "silent_frames": {
+            "type": "integer",
+            "unit": "frames",
+            "range": "0..received_frames",
+            "validity": "zero_frames + near_silent_frames",
+            "description": "Absolut stille oder nahezu stumme Frames."
+          },
+          "silent_ratio": {
+            "type": "number",
+            "unit": "ratio",
+            "range": "0.0..1.0",
+            "validity": "silent_frames / expected_frames",
+            "description": "Anteil absolut stiller Frames (Gate noise_silence_max, experimentell <= 0.30)."
+          },
+          "silent_ms": {
+            "type": "integer",
+            "unit": "ms",
+            "range": "0..duration_ms",
+            "validity": "silent_frames * frame_ms (30 ms)",
+            "description": "Gesamtdauer absolut stiller Frames."
+          },
+          "longest_silent_ms": {
+            "type": "integer",
+            "unit": "ms",
+            "range": "0..duration_ms",
+            "validity": "laengste zusammenhaengende Folge absolut stiller Frames * 30 ms",
+            "description": "Laengste absolute Stillephase."
+          },
+          "near_silent_frames": {
+            "type": "integer",
+            "unit": "frames",
+            "range": "0..received_frames",
+            "validity": "nicht-null und Pegel < -120.0 dBFS",
+            "description": "Nahezu stumme Frames (z. B. Dither), getrennt von echten Nullwerten."
+          },
+          "near_silent_ratio": {
+            "type": "number",
+            "unit": "ratio",
+            "range": "0.0..1.0",
+            "validity": "near_silent_frames / expected_frames",
+            "description": "Anteil nahezu stummer Frames."
+          },
+          "near_silent_ms": {
+            "type": "integer",
+            "unit": "ms",
+            "range": "0..duration_ms",
+            "validity": "near_silent_frames * frame_ms",
+            "description": "Gesamtdauer nahezu stummer Frames."
+          },
+          "pre_aec_p50_dbfs": {
+            "type": "number",
+            "unit": "dBFS",
+            "range": "-140.0..0.0",
+            "validity": "Median der synchronisierten Roh-Frames vor AEC (gleiche Untergrenze)",
+            "description": "Pre-AEC-Median."
+          },
+          "post_aec_p50_dbfs": {
+            "type": "number",
+            "unit": "dBFS",
+            "range": "-140.0..0.0",
+            "validity": "Median der AEC-gereinigten Frames (alle empfangenen Frames)",
+            "description": "Post-AEC-Median."
+          },
+          "pre_post_delta_mean_db": {
+            "type": "number",
+            "unit": "dB",
+            "range": "-140.0..140.0",
+            "validity": "Mittel aus post_aec_dbfs - pre_aec_dbfs je gepaartem Frame",
+            "description": "Mittlere AEC-Pegelaenderung."
+          },
+          "pre_post_delta_min_db": {
+            "type": "number",
+            "unit": "dB",
+            "range": "-140.0..140.0",
+            "validity": "Minimum je gepaartem Frame",
+            "description": "Kleinste AEC-Pegelaenderung."
+          },
+          "pre_post_delta_max_db": {
+            "type": "number",
+            "unit": "dB",
+            "range": "-140.0..140.0",
+            "validity": "Maximum je gepaartem Frame",
+            "description": "Groesste AEC-Pegelaenderung."
+          },
+          "expected_frames": {
+            "type": "integer",
+            "unit": "frames",
+            "range": "1..200",
+            "validity": "ceil(Messfenster_ms / 30 ms); 100 bei 3 s, 200 bei verlaengerten 6 s",
+            "description": "Erwartete Frames im Messfenster."
+          },
+          "received_frames": {
+            "type": "integer",
+            "unit": "frames",
+            "range": "0..expected_frames+n",
+            "validity": "tatsaechlich empfangene Frames",
+            "description": "Empfangene Frames."
+          },
+          "missing_frames": {
+            "type": "integer",
+            "unit": "frames",
+            "range": "0..expected_frames",
+            "validity": "expected_frames - received_frames (nicht negativ)",
+            "description": "Fehlende Frames."
+          },
+          "missing_ms": {
+            "type": "integer",
+            "unit": "ms",
+            "range": "0..duration_ms",
+            "validity": "missing_frames * 30 ms",
+            "description": "Dauer fehlender Frames."
+          },
+          "zero_frames": {
+            "type": "integer",
+            "unit": "frames",
+            "range": "0..received_frames",
+            "validity": "alle Samples exakt 0.0",
+            "description": "Echte digitale Nullwerte."
+          },
+          "zero_ratio": {
+            "type": "number",
+            "unit": "ratio",
+            "range": "0.0..1.0",
+            "validity": "zero_frames / expected_frames",
+            "description": "Anteil echter digitaler Nullwerte."
+          },
+          "zero_ms": {
+            "type": "integer",
+            "unit": "ms",
+            "range": "0..duration_ms",
+            "validity": "zero_frames * 30 ms",
+            "description": "Dauer echter digitaler Nullwerte."
+          },
+          "quiet_frames": {
+            "type": "integer",
+            "unit": "frames",
+            "range": "0..received_frames",
+            "validity": "nur wenn active_reference_valid = true: aktive Frames < active_median_dbfs - 15 dB; sonst 0",
+            "description": "Relative Pegelabfaelle (statistische Pegelauffaelligkeit, keine technische Unterbrechung)."
+          },
+          "quiet_ratio": {
+            "type": "number",
+            "unit": "ratio",
+            "range": "0.0..1.0",
+            "validity": "quiet_frames / expected_frames",
+            "description": "Anteil relativer Pegelabfaelle."
+          },
+          "quiet_ms": {
+            "type": "integer",
+            "unit": "ms",
+            "range": "0..duration_ms",
+            "validity": "quiet_frames * 30 ms",
+            "description": "Dauer relativer Pegelabfaelle."
+          },
+          "dropout_frames": {
+            "type": "integer",
+            "unit": "frames",
+            "range": "0..received_frames",
+            "validity": "zero_frames + near_silent_frames (absolute empfangene Aussetzer; ohne relative Pegelabfaelle)",
+            "description": "Ausgefallene Frames absolut (Null + nahezu stumm)."
+          },
+          "dropout_ratio": {
+            "type": "number",
+            "unit": "ratio",
+            "range": "0.0..1.0",
+            "validity": "dropout_frames / expected_frames",
+            "description": "Anteil absoluter ausgefallener Frames."
+          },
+          "dropout_ms": {
+            "type": "integer",
+            "unit": "ms",
+            "range": "0..duration_ms",
+            "validity": "dropout_frames * 30 ms",
+            "description": "Dauer absoluter ausgefallener Frames."
+          },
+          "longest_dropout_ms": {
+            "type": "integer",
+            "unit": "ms",
+            "range": "0..duration_ms",
+            "validity": "laengste Folge aus Null- oder nahezu stummen Frames * 30 ms",
+            "description": "Laengster absoluter Aussetzer."
+          },
+          "interruption_frames": {
+            "type": "integer",
+            "unit": "frames",
+            "range": "0..expected_frames",
+            "validity": "missing_frames + dropout_frames",
+            "description": "Technische Signalunterbrechungen gesamt (fehlend + absolut ausgefallen; ohne relative Pegelabfaelle)."
+          },
+          "interruption_ratio": {
+            "type": "number",
+            "unit": "ratio",
+            "range": "0.0..1.0",
+            "validity": "interruption_frames / expected_frames (Gate noise_interruptions_max, experimentell <= 0.02)",
+            "description": "Anteil technischer Signalunterbrechungen."
+          },
+          "interruption_ms": {
+            "type": "integer",
+            "unit": "ms",
+            "range": "0..duration_ms",
+            "validity": "missing_ms + dropout_ms",
+            "description": "Gesamtdauer technischer Signalunterbrechungen."
+          },
+          "longest_interruption_ms": {
+            "type": "integer",
+            "unit": "ms",
+            "range": "0..duration_ms",
+            "validity": "max(longest_dropout_ms, missing_ms) (Gate noise_interruption_longest_max, experimentell <= 150 ms)",
+            "description": "Laengste technische Signalunterbrechung."
+          },
+          "audio_errors": {
+            "type": "integer",
+            "unit": "errors",
+            "range": "0..u32::MAX",
+            "validity": "Differenz der CPAL-transientErrors zwischen Messbeginn und Abschluss",
+            "description": "Audio-/CPAL-Fehler im Messlauf."
+          }
+        },
+        "measurement_window": "NoiseFloor: 3 s (100 Frames a 30 ms). Bei technisch brauchbarer, statistisch auffaelliger Messung (Limited) einmalige automatische Verlaengerung auf 6 s (200 Frames); gesamtes Fenster wird ausgewertet. Alle SignalIntegrity-Felder beziehen sich auf dasselbe Fenster und denselben Meter (letzter Frame nur fuer LiveReading).",
+        "run_id": "measure-<phase>-<now_ms>; durchgaengig in CalibrationStatus.measure_run_id, NoiseSummary/SignalIntegrity.run_id, Log measure=begin run_id=<id> phase=<phase> duration_ms=<ms> und noise=finished run_id=<id> ... (auch ueber die Verlaengerung hinweg identisch).",
+        "log_summary": "Genau eine aggregierte Zeile pro abgeschlossenem Rauschlauf: [calibration] noise=finished run_id=<id> class=<stable|limited|unsuitable> extended=<bool> gates_passed=<bool> duration_ms frames received/expected missing audio_errors p10 p50 p90 frames_at_floor active_median active_valid active_frames zero_frames near_silent_frames silent_frames silent_ratio quiet_frames quiet_ratio quiet_ms dropout_frames interruption_ratio longest_interruption_ms stability outlier_ratio speech_ratio clipping_ratio pre_aec_p50 post_aec_p50 delta_mean delta_min delta_max. Keine Rohdaten, keine Samples.",
+        "live_and_final_speech": "Beide nutzen dieselbe VAD-Entscheidung voiced = speech_likeness(frame). Schwelle im Rauschschritt active_median_dbfs + 10 dB (0 bei ungueltiger Referenz), in spaeteren Schritten noise_floor_dbfs + 10 dB. LiveReading.speech_ratio und NoiseSummary.speech_ratio sind bei abgeschlossenem Fenster identisch.",
+        "silence_gate": "noise_silence_max: Wert silent_ratio, Maximum 0.30, experimentell, hartes Kriterium. Ein ruhiger Raum mit kontinuierlichem Rauschen besteht (silent_ratio 0). Meldung bestaetigt keinen Noise Gate, sondern nennt moegliche Stille oder Signalunterdrueckung ausdruecklich als nicht bestaetigt.",
+        "quality_levels": {
+          "suitable": {
+            "wire_id": "stable",
+            "label": "geeignet (Suitable)",
+            "rule": "alle harten Kriterien bestehen und stability <= 6 dB, outlier_ratio <= 0.05, quiet_ratio <= 0.02"
+          },
+          "limited": {
+            "wire_id": "limited",
+            "label": "eingeschraenkt geeignet (Limited)",
+            "rule": "kein hartes Kriterium verletzt, mindestens ein statistischer Zielwert ueberschritten; automatische Verlaengerung 3->6 s, danach expliziter Warnpfad"
+          },
+          "unsuitable": {
+            "wire_id": "unsuitable",
+            "label": "ungeeignet (Unsuitable)",
+            "rule": "hartes Kriterium verletzt oder Sprachkontamination; immer Blockade, kein Warnpfad, keine automatische Speicherung"
+          }
+        },
+        "gate_results": {
+          "fields": {
+            "id": "string",
+            "passed": "boolean (true = Zielwert max erfuellt; bei statistischen Gates bleibt passed=false oberhalb des Ziels, auch wenn der Warnpfad zulaessig ist)",
+            "value": "number",
+            "min": "number optional",
+            "max": "number optional (bei statistischen Gates der Zielwert)",
+            "warn_max": "number optional (weitere statistische Warnschwelle; Ueberschreitung allein bleibt Limited, nie automatisch Unsuitable)"
+          },
+          "hard_gates": [
+            "clipping_max",
+            "noise_speech_max",
+            "noise_silence_max",
+            "noise_missing_frames_max",
+            "noise_audio_errors_max",
+            "noise_zero_frames_max",
+            "noise_active_reference_valid",
+            "noise_interruptions_max",
+            "noise_interruption_longest_max"
+          ],
+          "statistical_gates": {
+            "noise_stability_max": {
+              "max": 6.0,
+              "warn_max": 9.0,
+              "unit": "dB",
+              "meaning": "p90-p10 der aktiven Frames; 6 dB Zielwert, 9 dB weitere Warnschwelle, >9 dB weiterhin Limited"
+            },
+            "noise_outliers_max": {
+              "max": 0.05,
+              "warn_max": 0.1,
+              "unit": "ratio",
+              "meaning": "Anteil aktiver Frames > Median + 12 dB"
+            },
+            "noise_relative_dips_max": {
+              "max": 0.02,
+              "warn_max": 0.1,
+              "unit": "ratio",
+              "meaning": "Anteil relativer Pegelabfaelle (> 15 dB unter aktivem Median); statistisch, keine technische Unterbrechung"
+            }
+          },
+          "acceptance": "evaluate_noise_accepted akzeptiert nur Limited (harte Gates bestehen); statistische Gates behalten max und warn_max, Feedback wird als mit Hinweis fortgesetzt markiert; harte Fehler und Sprache bleiben immer ausgeschlossen."
+        },
+        "feedback_texts": {
+          "principles": "Konkrete Ursachen statt generischer Warnungen. Mikrofon/USB nur bei Evidenz (fehlende Frames, Audiofehler, technische Unterbrechungen). Relative Pegelabfaelle werden ausdruecklich als statistische Pegelauffaelligkeit und nicht als technische Unterbrechung benannt. Stille/Unterdrueckung bleibt als nicht bestaetigt gekennzeichnet. Sprache hat keinen Warnpfad. Im Warnpfad (evaluate_noise_accepted, nur Limited) wird das Feedback eines ueberschrittenen statistischen Gates auf passed=true gesetzt und mit \"Mit Hinweis fortgesetzt (eingeschraenkt geeignet): \" praefixiert; max und warn_max bleiben erhalten.",
+          "noise_stability_max": {
+            "passed": "Grundrauschen stabil (Schwankung {v:.1} dB, p90−p10, Ziel ≤ 6 dB).",
+            "warning": "Grundrauschen statistisch grenzwertig (Schwankung {v:.1} dB; Ziel 6 dB, weitere Warnschwelle 9 dB, experimentell). Technisch brauchbares Signal: du kannst mit Hinweis fortfahren oder erneut messen.",
+            "above_warn": "Grundrauschen statistisch zu unruhig (Schwankung {v:.1} dB; Ziel 6 dB, weitere Warnschwelle 9 dB überschritten, experimentell). Kein technischer Fehler; technisch brauchbares Signal: du kannst mit Hinweis fortfahren oder erneut messen."
+          },
+          "noise_outliers_max": {
+            "passed": "Ausreißeranteil unauffällig (Anteil {:.2}, Ziel ≤ 0.05, experimentell) – für die Stabilität robust herausgerechnet.",
+            "warning": "Ausreißeranteil statistisch erhöht (Anteil {:.2}; Ziel ≤ 0.05, weitere Warnschwelle 0.10, experimentell): einzelne laute Frames, kein technischer Fehler. Technisch brauchbares Signal: du kannst mit Hinweis fortfahren oder erneut messen."
+          },
+          "noise_relative_dips_max": {
+            "passed": "Relative Pegelabfälle gering (Anteil {:.3}, Ziel ≤ 0.02, experimentell) – statistische Pegelauffälligkeit, keine technische Unterbrechung.",
+            "warning": "Relative Pegelabfälle statistisch erhöht (Anteil {:.3}; Ziel ≤ 0.02, weitere Warnschwelle 0.10, experimentell): Frames mehr als 15 dB unter dem aktiven Median, aber weder fehlend noch digital stumm – keine technische Signalunterbrechung. Technisch brauchbares Signal: du kannst mit Hinweis fortfahren oder erneut messen."
+          },
+          "noise_speech_max": {
+            "passed": "Sprachanteil gering während der Grundrauschmessung (Anteil {:.2}, Ziel ≤ 0.10).",
+            "failed": "Während der Grundrauschmessung wurde zu viel Sprache erkannt (Anteil {:.2}, höchstens 0.10): Sprachkontamination, kein Warnpfad. Bitte still sein und erneut messen."
+          },
+          "noise_missing_frames_max": {
+            "passed": "Alle erwarteten Frames empfangen.",
+            "failed": "Es fehlen {:.0} Frames: Die Aufnahme hat das Messfenster nicht durchgehend geliefert. Bitte Mikrofon/USB-Verbindung prüfen und erneut messen."
+          },
+          "noise_audio_errors_max": {
+            "passed": "Keine Audiofehler (CPAL) im Messlauf.",
+            "failed": "{:.0} Audiofehler (CPAL) im Messlauf: Die Aufnahme meldete während der Messung Fehler. Bitte Mikrofon/USB-Verbindung prüfen und erneut messen."
+          },
+          "noise_zero_frames_max": {
+            "passed": "Keine echten digitalen Nullwerte.",
+            "failed": "{:.0} echte digitale Nullwerte (alle Samples exakt 0.0): Hinweis auf Stummschaltung, Signalunterdrückung oder Aufnahmefehler – nicht bestätigt. Bitte erneut messen."
+          },
+          "noise_active_reference_valid": {
+            "passed": "Aktive Referenz belastbar (genug Frames ≥ −120 dBFS, nicht null).",
+            "failed": "Aktive Referenz nicht belastbar: zu wenige aktive Frames (mindestens 5 Frames und 20 % nicht-null Frames ≥ −120 dBFS nötig). Keine ausreichende Messgrundlage; bitte erneut messen."
+          },
+          "noise_interruptions_max": {
+            "passed": "Technische Signalunterbrechungen gering (Anteil {:.3}, höchstens 0.02, experimentell; nur fehlende, Null- und nahezu stumme Frames).",
+            "failed": "Technische Signalunterbrechungen (Anteil {:.3}, höchstens 0.02, experimentell): fehlende Frames, echte Nullwerte oder nahezu stumme Frames (< −120 dBFS) – nicht relative Pegelabfälle. Bitte Mikrofon/USB-Verbindung prüfen oder erneut messen."
+          },
+          "noise_silence_max": {
+            "passed": "Stille-Anteil unauffällig (Anteil absolut stiller Frames {:.2}, höchstens 0.30, experimentell).",
+            "failed": "Hoher Anteil absolut stiller oder nahezu stummer Frames (Anteil {:.2}, höchstens 0.30, experimentell). Mögliche Stille oder Signalunterdrückung (z. B. Noise Gate) – nicht bestätigt. Bitte erneut messen."
+          },
+          "noise_interruption_longest_max": {
+            "passed": "Längste technische Signalunterbrechung kurz ({:.0} ms, höchstens 150 ms, experimentell).",
+            "failed": "Längste technische Signalunterbrechung zu lang ({:.0} ms, höchstens 150 ms, experimentell): fehlende oder absolut stumme Frames. Bitte Mikrofon/USB-Verbindung prüfen oder erneut messen."
+          },
+          "clipping_max": {
+            "passed": "Kein Übersteuern erkannt.",
+            "failed": "Übersteuerung erkannt ({:.2} % der Abtastwerte, höchstens 1 %). Bitte Eingangspegel senken (leiser sprechen oder Mikrofonverstärkung reduzieren)."
+          }
+        }
+      },
+      "echo_guard": "unveraendert; keine pauschale Absenkung der Akzeptanzschwelle und keine Abschwaechung des AEC. 350-ms-Fenster und +6-dB-Reserve bleiben. Grenzwerttests: engine::hf01_barge_tests::{acoustic_incident_20261220_boundary_is_reproduced_without_relaxation, acoustic_guard_boundary_sweep_speech_echo_levels}",
+      "usability": {
+        "standard_path": "Optionaler Pfad \"Mit Standardwerten fortfahren\" (action continue_standard, auch direkt nach Sitzungsstart): keine Messung, keine Schutzmechanismus-Aenderung. Alle nicht gemessenen oder uebersprungenen Schritte behalten die bestehenden Standardwerte aus der Startkonfiguration. Danach geht es in den Ueberschritts-Review; nichts wird automatisch gespeichert oder aktiviert.",
+        "steps": "Alle sieben Schritte sind einzeln nutzbar und wiederholbar: consent, noise_floor, speech_level, tempo, phrase_review, echo_check, review. skip_step ueberspringt den aktuellen Schritt (Standardwert bleibt), reopen_<phase> oeffnet einen Schritt aus einer aktiven Sitzung (z. B. review) erneut, ohne andere Messungen zu erzwingen oder zu verwerfen. Keine erzwungene Wiederholungsschleife.",
+        "selective_apply": "Apply mit adopt_steps uebernimmt nur die ausgewaehlten persoenlichen Schritte; alle anderen bleiben auf den unveraenderten Standardwerten. Ohne adopt_steps werden alle gemessenen, nicht uebersprungenen Schritte uebernommen (abwaertskompatibel). Das effektive Profil wird vor Speichern/Anwenden vollstaendig gegen vortek.voice.calibration.v1 validiert und atomar gespeichert.",
+        "reset": "Persoenliche Anpassungen koennen gezielt zurueckgesetzt werden: reset scope=session verwirft die Sitzungskalibrierung und stellt das gespeicherte Profil bzw. die Standardwerte wieder her; scope=profile loescht das gespeicherte Profil; scope=all (mit confirm=true) setzt alles auf Standard zurueck. Schutzmechanismen bleiben unveraendert.",
+        "summary_statuses": {
+          "adopted": "persoenlich aus Messung uebernommen",
+          "warning": "mit Hinweis fortgesetzt und persoenlich uebernommen",
+          "skipped": "uebersprungen oder ungeeignet - bestehender Standardwert bleibt unveraendert",
+          "pending": "Schritt noch offen; Standardwert bleibt bis zur Entscheidung unveraendert"
+        },
+        "ui": "UI bietet \"Mit Standardwerten fortfahren\" (Startseite und in der Sitzung), \"Schritt ueberspringen (Standardwert)\", Wiederholen-Buttons je Schritt im Review, Checkboxen fuer die selektive Uebernahme, eine verstaendliche Zusammenfassung uebernommener und uebersprungener Einstellungen sowie \"Persoenliche Sitzungskalibrierung zuruecksetzen\", Profil loeschen und Alles auf Standard."
+      }
+    },
+    "additive_only": true
+  },
+  "settings_patch": {
+    "description": "Body von POST /v1/voice/settings; alle Felder optional, Validierung mit 400 invalid_settings",
+    "fields": {
+      "tts_speed": "number 0.5..2.0",
+      "volume": "number 0.0..2.0",
+      "wake_sensitivity": "number 0.0..1.0 (Schwelle = 0.65 - 0.45 * sensitivity)",
+      "followup_ms": "integer 1500..120000",
+      "wake_phrases": "string[] (nicht leer, max. 48 Zeichen je Phrase, erste Phrase ist die Hauptphrase)",
+      "hands_free": "boolean",
+      "wake_word": "boolean",
+      "muted": "boolean",
+      "input_device": "string (Neustart erforderlich)",
+      "output_device": "string (Neustart erforderlich)",
+      "wake_engine": "hybrid | openwakeword | stt",
+      "voice_id_enabled": "boolean (Prototyp, nur Freihand/Wake)",
+      "voice_id_threshold": "number 0.0..1.0 (Standard 0.5)",
+      "echo_mode": "auto | headset | speaker | off (V05B-HF02, live)",
+      "echo_cancellation": "boolean (V05B-HF02: Referenzbasierte AEC3; Default true)",
+      "echo_half_duplex": "boolean (V05B-HF02: optionaler Halbduplex-Fallback; blockiert Barge-in waehrend TTS, Stopp/PTT bleibt)",
+      "echo_residual_margin_db": "number -12..12 (Default 0.0: Restpegel >= Referenz + Marge)"
+    }
+  },
+  "voice_id": {
+    "prototype": true,
+    "model": "3D-Speaker ERes2Net (192-dim Embedding, Apache-2.0, lokal ONNX)",
+    "profile": "~/.ferrum/voice-profile.json (nur Embedding + Metadaten, kein Audio)",
+    "enroll_min": "Enroll lehnt zu leise Aufnahmen ab (RMS < 0.008 oder Peak < 0.04); 409 muted wenn stummgeschaltet",
+    "when_used": "nur bei Freihand/Wake-Aktivierung, nie bei Push-to-Talk",
+    "delete": "POST /v1/voice/voiceid/delete entfernt das Profil"
+  },
+  "normalization": {
+    "module": "voice-engine/src/normalize.rs (deutsche Textnormalisierung vor TTS)",
+    "purpose": "Zahlen, Einheiten, Technikbegriffe, Versionsnummern, Uhrzeit/Datum, Markdown/URLs sprachgerecht; Bildschirmtext bleibt unveraendert",
+    "default_voice": "de_DE-thorsten-medium (Piper, beibehalten aus V02)"
+  },
+  "wake_word": {
+    "default_phrase": "hey jarvis",
+    "primary": "openWakeWord v0.5.1 hey_jarvis_v0.1.onnx via sidecars/wake_worker.py (lokal, 16 kHz)",
+    "fallback": "lokales STT-Textgate (sherpa-onnx) auf die konfigurierten wake_phrases",
+    "modes": {
+      "hybrid": "openWakeWord + STT-Gate (Standard)",
+      "openwakeword": "nur openWakeWord",
+      "stt": "nur STT-Textgate"
+    },
+    "threshold_formula": "0.65 - 0.45 * wake.sensitivity (Sensitivity 0.55 -> 0.40)",
+    "licenses": {
+      "openWakeWord_code": "Apache-2.0",
+      "openWakeWord_models": "CC-BY-NC-SA-4.0 (nur nicht-kommerziell)",
+      "3D-Speaker": "Apache-2.0"
+    }
+  },
+  "echo_modes": {
+    "headset": "V05B-HF02: AEC3 mit Wiedergabe-Referenz (16 kHz mono, 10-ms-Frames) und Restpegel-Marge; Legacy-Daempfung 35 dB nur als Fallback ohne AEC/Referenz",
+    "speaker": "V05B-HF02: AEC3 plus zusaetzliche absolute Pegelschwelle echo_guard_db (-30 dBFS) fuer Barge-in-Kandidaten",
+    "off": "Echo-Schutz deaktiviert (nur Diagnose)",
+    "auto": "leitet headset/speaker aus dem Ausgabegeraetenamen ab (Standard in Konfiguration/Starter)"
+  },
+  "barge_in": {
+    "trigger": "VAD-Sprachkandidat auf AEC3-gereinigtem Signal >= vad.barge_in_min_ms (180 ms) mit Toleranz fuer kurze Verschlusslaut-Pausen (max. 90 ms); waehrend Referenz-Wiedergabe muss der Restpegel zusaetzlich Referenz + echo_residual_margin_db erreichen; Speaker-Modus nutzt nur das AEC3-gereinigte Signal plus echo_guard_db (-30 dBFS), Headset-Modus erlaubt zusaetzlich einen Raw-Double-Talk-Fallback (Raw >= Referenz + 3 dB und >= -35 dBFS) fuer tonale synthetische Nahend-Signale; optional echo_half_duplex blockiert Barge-in komplett; Stopp/PTT bleibt immer aktiv",
+    "event": "voice.barge_in { phase: detected, turnId, latencyMs, echoDecision, echoErleDb, echoDelayMs } (latencyMs = ab erstem Sprachkandidaten bis Abbruch)",
+    "event_suppressed": "voice.echo { phase: barge_in_suppressed, reason, halfDuplex, residualDbfs, referenceDbfs, measuredSuppressionDb, erleDb, delayMs, rejectedBargeIns }",
+    "target_ms": 250
+  }
+}

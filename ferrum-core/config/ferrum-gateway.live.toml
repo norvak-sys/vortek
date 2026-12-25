@@ -1,0 +1,53 @@
+# Einheitliche Live-Konfiguration fuer LOCAL, HYBRID und CLOUD (scripts/vortek_runtime.py).
+# Jede Sitzung beginnt lokal ohne Freigabe. Keine Schluessel in diese Datei: ferrum-gateway key set nvidia-nim
+
+[server]
+bind = "127.0.0.1"
+port = 19987
+max_request_bytes = 1048576
+request_timeout_ms = 30000
+request_budget_ms = 30000
+audit_log = "C:/Users/USERNAME/AppData/Local/NORVAK/Runtime/logs/ferrum-audit-hybrid.jsonl"
+allowed_origin = "http://127.0.0.1:19890"
+default_model = "ferrum-qwen:4b"
+provider_cooldown_ms = 60000
+slow_threshold_ms = 1000
+circuit_failure_threshold = 3
+daily_token_limit = 50000
+daily_request_limit = 50
+approval_ttl_ms = 30000
+
+[auth]
+token_env = "FERRUM_GATEWAY_TOKEN"
+
+[routing]
+mode = "hybrid"
+cloud_opt_in = true
+
+[voice_routing]
+cloud_opt_in = true
+cloud_context_pairs = 2
+# Sitzungen beginnen lokal; HYBRID oder CLOUD waehlt man in der Oberflaeche.
+start_mode = "local"
+
+[jarvis]
+enabled = false
+binary = ""
+personal = false
+allow_fcc = false
+
+[[providers]]
+name = "local-ollama"
+kind = "openai_compatible"
+base_url = "http://127.0.0.1:11434/v1"
+model = "ferrum-qwen:4b"
+timeout_ms = 30000
+
+[[providers]]
+name = "nvidia-nim"
+kind = "nvidia_nim"
+base_url = "https://integrate.api.nvidia.com/v1"
+model = "nvidia/nemotron-3.5-lightning-30b-a3b"
+timeout_ms = 30000
+enable_thinking = false
+max_tokens = 512

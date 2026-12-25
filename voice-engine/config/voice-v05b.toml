@@ -1,0 +1,126 @@
+# FERRUM Voice Engine V05B – Realtime Streaming & Speech Intelligence
+# Lokale Konfiguration. Modellordner liegen ausserhalb des Repos unter ~/.ferrum.
+
+[server]
+bind = "127.0.0.1:8788"
+token_env = "FERRUM_VOICE_TOKEN"
+allowed_origins = ["http://127.0.0.1:3000", "http://localhost:3000"]
+
+[audio]
+# Leer = Standardgeraet (z. B. Sony INZONE H3). Teilstring reicht, Gross/Klein egal.
+input_device = ""
+output_device = ""
+sample_rate = 16000
+frame_ms = 30
+
+[vad]
+provider = "energy"
+threshold_db = -42.0
+noise_margin_db = 9.0
+speech_start_ms = 90
+speech_end_ms = 750
+pause_ms = 350
+max_speech_ms = 15000
+barge_in_min_ms = 180
+noise_gate = true
+adaptive_endpoint = true
+end_extension_ms = 500
+max_end_ms = 2000
+
+[stt]
+provider = "local-worker"
+python = "python"          # FERRUM_VOICE_PYTHON wird vom Startskript gesetzt
+worker_script = "../sidecars/local_voice.py"
+model_dir = ""
+threads = 4
+
+[tts]
+provider = "local-worker"
+python = "python"
+worker_script = "../sidecars/local_voice.py"
+model_dir = ""
+threads = 4
+speed = 1.0
+min_chunk_chars = 12
+max_chunk_chars = 220
+# V05B-HF04: Kokoro Victoria ist vorlaeufige Standardstimme; Pocket Juergen bleibt
+# die maennliche Alternative, Piper (Thorsten) der schnelle Fallback.
+engine = "auto"
+voice_profile = "kokoro_victoria"
+prosody_enabled = true
+base_sentence_pause_ms = 130
+first_chunk_max_chars = 0
+# Persistenter Pocket-TTS-CPU-Worker (echtes Audio-Frame-Streaming).
+pocket_python = ""         # leer = ~/.ferrum/voice-venv-v05/Scripts/python.exe
+pocket_script = "../sidecars/pocket_tts_worker.py"
+pocket_protocol = "binary" # binary | json (nur fuer IPC-Vergleichsmessung)
+pocket_voice = "juergen"
+dictionary_path = "../config/speech-dictionary.json"
+# V05B-HF04: Kokoro-ONNX CPU-Worker (kein Download, keine GPU-Inferenz).
+kokoro_python = ""          # leer = ~/.ferrum/voice-venv-v05/Scripts/python.exe
+kokoro_script = "../sidecars/kokoro_tts_worker.py"
+kokoro_model_dir = ""       # leer = ~/.ferrum/models/v05/kokoro-victoria
+kokoro_voice = "victoria"
+kokoro_threads = 2
+
+[brain]
+provider = "jarvis"        # mock | jarvis | gateway
+gateway_url = "http://127.0.0.1:19887"
+token_env = "FERRUM_GATEWAY_TOKEN"
+model = "ferrum-mock-1"
+timeout_ms = 90000
+
+[deterministic]
+# Einfache Hardwarefragen werden ohne LLM direkt aus der J04SIG2-Telemetrie
+# ueber GET <gateway_url>/v1/jarvis/telemetry beantwortet.
+enabled = true
+telemetry_url = ""
+timeout_ms = 1500
+
+[voice]
+language = "de"
+hands_free = true
+wake_word = true
+wake_phrases = ["hey jarvis", "jarvis", "hey ferrum", "ferrum"]
+barge_in = true
+barge_in_vad = true
+interrupted_hold_ms = 600
+min_ptt_ms = 120
+max_turn_audio_ms = 30000
+wake_followup_ms = 10000
+pre_roll_ms = 240
+barge_guard_ms = 350
+echo_mode = "auto"
+echo_guard_db = -30.0
+# V05B-HF02: Referenzbasierte Echo-Unterdrueckung (WebRTC AEC3, reines Rust).
+echo_cancellation = true
+# V05B-HF02: Optionaler Halbduplex-Fallback; Barge-in nur ausserhalb TTS, Stopp/PTT bleibt.
+echo_half_duplex = false
+echo_residual_margin_db = 0.0
+volume = 1.0
+post_speech_guard_ms = 400
+echo_attenuation_db = -1.0
+
+[wake]
+engine = "hybrid"
+sensitivity = 0.55
+threshold = 0.0
+python = ""
+worker_script = "../sidecars/wake_worker.py"
+model_dir = ""
+
+[voice_id]
+enabled = false
+model_path = ""
+profile_path = ""
+threshold = 0.5
+enroll_ms = 6000
+threads = 1
+
+[performance]
+profile = "balanced"       # quality | balanced | gaming | eco
+min_free_vram_mb = 2200
+vram_fraction = 0.45
+qwen_python = ""
+qwen_script = "../sidecars/qwen_tts_worker.py"
+qwen_model_dir = ""

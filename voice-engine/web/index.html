@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="de" data-concept="industrial">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FERRUM Voice · Live</title>
+  <link rel="stylesheet" href="/ui/style.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 5h18v3H6v4h11v3H6v6H3z" fill="currentColor"/>
+        </svg>
+        <span class="brand-name">FERRUM</span>
+        <span class="brand-sub">VOICE · V05B HF04 · LIVE</span>
+      </div>
+      <div class="topbar-right">
+        <span class="chip" id="connBadge" data-conn="connecting" title="SSE-Verbindung zur Voice Engine">
+          <i></i><span id="connText">Verbinde…</span>
+        </span>
+        <span class="chip" id="healthBadge" data-health="unknown" title="Gesamtgesundheit laut /health und /v1/voice/status">
+          <i></i><span id="healthText">Status —</span>
+        </span>
+        <span class="chip mono" id="modeChip">Modus —</span>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="banner bad" role="alert" hidden>
+      <span id="errorBannerText"></span>
+      <button type="button" id="errorDismiss" class="text-btn" aria-label="Hinweis schließen">Schließen</button>
+    </div>
+
+    <main class="layout">
+      <section class="col-main">
+        <section class="panel hero" id="heroPanel" aria-labelledby="stateLabel">
+          <div class="hero-top">
+            <div class="hero-copy">
+              <p class="kicker">Live-Zustand · ausschließlich echte Pipeline-Ereignisse</p>
+              <h1 id="stateLabel">Verbinde…</h1>
+              <p id="stateDetail" class="hero-detail">Warte auf die Voice Engine.</p>
+            </div>
+            <div class="hero-actions">
+              <button type="button" id="pttBtn" class="ghost-btn" title="Push-to-Talk: gedrückt halten und sprechen">PTT halten</button>
+              <button type="button" id="muteBtn" class="ghost-btn" aria-pressed="false">Mikrofon stumm</button>
+              <button type="button" id="interruptBtn" class="primary-btn danger">Stopp / Unterbrechen</button>
+            </div>
+          </div>
+
+          <div class="meter-wrap">
+            <div class="meter-head">
+              <span class="eyebrow">Mikrofonpegel</span>
+              <span class="mono" id="micDbfs">– dBFS</span>
+            </div>
+            <div class="meter" id="micMeter" role="meter" aria-label="Mikrofonpegel" aria-valuemin="-70" aria-valuemax="0" aria-valuenow="-70">
+              <div class="meter-fill" id="micMeterFill"></div>
+              <div class="meter-peak" id="micPeakMarker"></div>
+              <div class="meter-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+            <div class="meter-foot">
+              <span id="micSource">Quelle: –</span>
+              <span id="micPeakText">Peak: –</span>
+              <span id="micVad">VAD: –</span>
+              <span class="speech-flag" id="speechFlag" data-speech="false">keine Sprache</span>
+            </div>
+            <div class="bands" id="micBands" aria-hidden="true"></div>
+          </div>
+
+          <ol class="stage-rail" id="stageRail" aria-label="Gesprächsphasen">
+            <li data-stage="ready"><i></i><span>Bereitschaft</span></li>
+            <li data-stage="listening"><i></i><span>Zuhören</span></li>
+            <li data-stage="stt"><i></i><span>Spracherkennung</span></li>
+            <li data-stage="thinking"><i></i><span>Nachdenken</span></li>
+            <li data-stage="answering"><i></i><span>Antwortgenerierung</span></li>
+            <li data-stage="speaking"><i></i><span>Sprachwiedergabe</span></li>
+            <li data-stage="interrupted"><i></i><span>Unterbrechung</span></li>
+            <li data-stage="recovery"><i></i><span>Wiederherstellung</span></li>
+            <li data-stage="error"><i></i><span>Fehler</span></li>
+          </ol>
+        </section>
+
+        <section class="panel convo" aria-label="Gespräch">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">Gesprächsverlauf dieser Sitzung</span>
+              <h2>Transkript &amp; Antwort</h2>
+            </div>
+            <span class="tag" id="turnTag">Turn —</span>
+          </div>
+          <div class="convo-grid">
+            <article class="dialog-pane">
+              <div class="pane-head">
+                <span class="eyebrow">Erkannte Sprache (STT)</span>
+                <span class="pane-meta mono" id="transcriptMeta">–</span>
+              </div>
+              <p class="dialog-text" id="transcriptText" data-empty="true">Noch kein Transkript in dieser Sitzung.</p>
+            </article>
+            <article class="dialog-pane answer">
+              <div class="pane-head">
+                <span class="eyebrow">Gestreamte KI-Antwort</span>
+                <span class="pane-meta mono" id="answerMeta">–</span>
+              </div>
+              <p class="dialog-text" id="answerText" data-empty="true">Noch keine Antwort in dieser Sitzung.</p>
+            </article>
+          </div>
+          <form id="askForm" class="ask-row" autocomplete="off">
+            <label for="askInput" class="sr-only">Textfrage an den Assistenten</label>
+            <input id="askInput" type="text" maxlength="2000" placeholder="Textfrage senden (optional, ohne Mikrofon) …">
+            <button type="submit" id="askBtn" class="ghost-btn">Fragen</button>
+          </form>
+        </section>
+
+        <section class="panel voice-control" id="voiceControlPanel" aria-labelledby="voiceControlTitle">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">V05B-HF04 · Pronunciation Engine</span>
+              <h2 id="voiceControlTitle">Stimme &amp; Aussprache</h2>
+            </div>
+            <span class="tag" id="voiceControlTag">–</span>
+          </div>
+          <div class="voice-grid">
+            <div class="voice-block">
+              <span class="eyebrow">Stimme &amp; Tempo (nur Sprachausgabe)</span>
+              <label for="voiceProfileSelect" class="field-label">Stimme</label>
+              <select id="voiceProfileSelect" class="device-select"></select>
+              <p class="device-active" id="voiceProfileMeta">Aktiv: –</p>
+              <label for="voiceSpeedInput" class="field-label">Sprechtempo <span class="mono" id="voiceSpeedValue">1,00×</span></label>
+              <input id="voiceSpeedInput" class="range-input" type="range" min="0.5" max="2" step="0.05" value="1">
+              <p class="device-msg mono" id="voiceSpeedNote">–</p>
+              <label for="sentencePauseInput" class="field-label">Satzpause <span class="mono" id="sentencePauseValue">130 ms</span></label>
+              <input id="sentencePauseInput" class="range-input" type="range" min="0" max="600" step="10" value="130">
+              <div class="voice-actions">
+                <button type="button" id="saveVoiceBtn" class="primary-btn small">Speichern</button>
+                <button type="button" id="resetVoiceBtn" class="ghost-btn small">Auf Standard zurücksetzen</button>
+              </div>
+              <p class="device-msg mono" id="voiceSaveMsg" role="status"></p>
+            </div>
+            <div class="voice-block">
+              <span class="eyebrow">Aussprachevorschau</span>
+              <label for="pronPreviewInput" class="sr-only">Text für die Aussprachevorschau</label>
+              <textarea id="pronPreviewInput" class="preview-input" rows="2" maxlength="1200" placeholder="Text für die Vorschau, z. B. Die Updates für Computer, Software und Hardware laufen stabil.">Die Updates für Computer, Software und Hardware laufen stabil.</textarea>
+              <div class="voice-actions">
+                <button type="button" id="pronPreviewBtn" class="ghost-btn small">Vorschau berechnen</button>
+                <span class="mono preview-meta" id="pronPreviewMeta">–</span>
+              </div>
+              <dl class="kv preview-kv">
+                <dt>Original</dt><dd id="pronOriginal">–</dd>
+                <dt>Normalisiert</dt><dd id="pronNormalized">–</dd>
+                <dt>Engine-Text</dt><dd id="pronEngineText">–</dd>
+                <dt>IPA</dt><dd id="pronIpa">–</dd>
+              </dl>
+              <p class="device-msg mono" id="pronPreviewWarn" hidden></p>
+            </div>
+          </div>
+          <div class="dict-block">
+            <div class="dict-head">
+              <div>
+                <span class="eyebrow">Benutzerdefiniertes Aussprachewörterbuch</span>
+                <p class="device-msg mono">Einträge wirken nur auf die Sprachausgabe, nicht auf Bildschirmtext oder LLM. Ohne Neukompilierung, persistent in voice-settings.json.</p>
+              </div>
+              <span class="tag mono" id="dictCount">0</span>
+            </div>
+            <form id="dictForm" class="dict-form" autocomplete="off">
+              <label class="dict-field"><span>Begriff</span><input id="dictTerm" type="text" maxlength="64" placeholder="z. B. Jarvis"></label>
+              <label class="dict-field"><span>Pocket-Text</span><input id="dictPocket" type="text" maxlength="120" placeholder="z. B. Dschawis"></label>
+              <label class="dict-field"><span>Kokoro-Text</span><input id="dictKokoroText" type="text" maxlength="120" placeholder="optional"></label>
+              <label class="dict-field"><span>Kokoro-IPA</span><input id="dictKokoroIpa" type="text" maxlength="160" placeholder="z. B. dʒˈɑːvɪs"></label>
+              <button type="submit" id="dictAddBtn" class="ghost-btn small">Hinzufügen / Ersetzen</button>
+            </form>
+            <div class="dict-table-wrap">
+              <table class="dict-table" aria-label="Benutzerdefinierte Ausspracheeinträge">
+                <thead><tr><th>Begriff</th><th>Pocket-Text</th><th>Kokoro-Text</th><th>Kokoro-IPA</th><th></th></tr></thead>
+                <tbody id="dictTable"><tr><td colspan="5" class="muted">Noch keine benutzerdefinierten Einträge.</td></tr></tbody>
+              </table>
+            </div>
+            <details class="builtin-details">
+              <summary>Eingebaute Ausspracheregeln anzeigen (<span id="dictBuiltinCount">–</span>)</summary>
+              <div class="builtin-list-wrap">
+                <table class="dict-table" aria-label="Eingebaute Ausspracheregeln">
+                  <thead><tr><th>Begriff</th><th>Sprache</th><th>Pocket-Text</th><th>Kokoro-Text</th><th>Kokoro-IPA</th></tr></thead>
+                  <tbody id="dictBuiltinTable"><tr><td colspan="5" class="muted">Lade eingebaute Regeln …</td></tr></tbody>
+                </table>
+              </div>
+            </details>
+          </div>
+        </section>
+      </section>
+
+      <aside class="col-side">
+        <section class="panel" aria-labelledby="compTitle">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">Komponentenstatus</span>
+              <h2 id="compTitle">Pipeline &amp; Worker</h2>
+            </div>
+            <span class="tag" id="compSummary">–</span>
+          </div>
+          <div id="componentsList" class="components"></div>
+          <p class="diag-path" id="diagPath" hidden></p>
+        </section>
+
+        <section class="panel" aria-labelledby="devTitle">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">Audiogeräte (WASAPI)</span>
+              <h2 id="devTitle">Mikrofon &amp; Ausgabe</h2>
+            </div>
+            <button type="button" id="refreshDevicesBtn" class="ghost-btn small">Neu laden</button>
+          </div>
+          <div class="device-block">
+            <label for="inputSelect" class="field-label">Mikrofon</label>
+            <select id="inputSelect" class="device-select" aria-describedby="activeInputText"></select>
+            <p class="device-active" id="activeInputText">Aktiv: –</p>
+            <label for="outputSelect" class="field-label">Ausgabe</label>
+            <select id="outputSelect" class="device-select" aria-describedby="activeOutputText"></select>
+            <p class="device-active" id="activeOutputText">Aktiv: –</p>
+            <p class="device-msg mono" id="deviceMsg" role="status">Wechsel ohne Neustart möglich.</p>
+          </div>
+        </section>
+
+        <section class="panel" id="echoPanel" aria-labelledby="echoTitle">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">Echo-Schutz (V05B-HF02)</span>
+              <h2 id="echoTitle">AEC3 &amp; Barge-in</h2>
+            </div>
+            <span class="tag" id="echoStateTag">–</span>
+          </div>
+          <dl class="kv echo-kv">
+            <dt>Verfahren</dt><dd id="echoEngine">–</dd>
+            <dt>Modus</dt><dd id="echoMode">–</dd>
+            <dt>Echo-Dämpfung</dt><dd id="echoSuppression">–</dd>
+            <dt>Pegel</dt><dd id="echoLevels">–</dd>
+            <dt>AEC-Verzögerung</dt><dd id="echoDelay">–</dd>
+            <dt>Barge-in</dt><dd id="echoBarge">–</dd>
+          </dl>
+          <div class="echo-actions">
+            <button type="button" id="echoHalfDuplexBtn" class="ghost-btn small" aria-pressed="false">Halbduplex-Fallback: Aus</button>
+            <p class="echo-note" id="echoNote">AEC3 mit Wiedergabe-Referenz; Stopp/PTT bleibt immer möglich.</p>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="voiceTitle">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">Aktive Konfiguration</span>
+              <h2 id="voiceTitle">Stimme &amp; KI-Modell</h2>
+            </div>
+            <span class="tag" id="sourceTag">–</span>
+          </div>
+          <dl class="kv" id="voiceKv">
+            <dt>Antwortmodell</dt><dd id="kvBrain">–</dd>
+            <dt>Stimme / TTS</dt><dd id="kvTts">–</dd>
+            <dt>Spracherkennung</dt><dd id="kvStt">–</dd>
+            <dt>Stimmprofil</dt><dd id="kvProfile">–</dd>
+            <dt>Modus</dt><dd id="kvMode">–</dd>
+          </dl>
+        </section>
+
+        <section class="panel" aria-labelledby="metricsTitle">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">Letzter Turn</span>
+              <h2 id="metricsTitle">Latenzmetriken</h2>
+            </div>
+            <span class="tag" id="metricsOutcome">–</span>
+          </div>
+          <div class="metric-grid">
+            <div class="metric"><span>STT</span><b id="mStt">–</b></div>
+            <div class="metric"><span>Brain 1. Delta</span><b id="mBrain">–</b></div>
+            <div class="metric"><span>TTS 1. Frame</span><b id="mTtsFirst">–</b></div>
+            <div class="metric"><span>Audioframes</span><b id="mFrames">–</b></div>
+            <div class="metric"><span>Antwortdauer</span><b id="mAudioMs">–</b></div>
+            <div class="metric"><span>Gesamt</span><b id="mTotal">–</b></div>
+          </div>
+          <p class="metric-error" id="mError" hidden></p>
+          <div class="recent-wrap">
+            <table class="recent" aria-label="Letzte Turns">
+              <thead><tr><th>Turn</th><th>Ergebnis</th><th>STT</th><th>Brain</th><th>TTS</th><th>Gesamt</th></tr></thead>
+              <tbody id="recentTurns"><tr><td colspan="6" class="muted">Noch keine Turns.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="logTitle">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">Live-Ereignisse</span>
+              <h2 id="logTitle">Ereignisprotokoll (UI)</h2>
+            </div>
+            <button type="button" id="clearLogBtn" class="ghost-btn small">Leeren</button>
+          </div>
+          <div id="eventLog" class="event-log" aria-live="polite"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <div id="authOverlay" class="overlay" hidden>
+    <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <p class="kicker">Lokaler Zugang</p>
+      <h2 id="authTitle">Voice-Token eingeben</h2>
+      <p class="muted" id="authMessage">Die Oberfläche braucht das lokale Bearer-Token der Voice Engine. Der Starter öffnet die Seite normalerweise automatisch mit Token im URL-Fragment.</p>
+      <form id="authForm" autocomplete="off">
+        <label for="tokenInput" class="sr-only">Voice-Token</label>
+        <input id="tokenInput" type="password" placeholder="Token" autocomplete="off" spellcheck="false">
+        <button type="submit" class="primary-btn">Verbinden</button>
+      </form>
+      <p class="auth-hint mono">Token-Datei: %USERPROFILE%\.ferrum\gateway-token</p>
+    </div>
+  </div>
+
+  <script src="/ui/app.js"></script>
+</body>
+</html>

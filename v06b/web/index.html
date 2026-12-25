@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FERRUM V06B – Realtime Voice</title>
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--panel2:#1c232d;--line:#2d3744;--text:#e6edf3;--muted:#8b98a5;--accent:#39d3a7;--blue:#58a6ff;--warn:#f0b429;--red:#f85149}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid var(--line);background:#11161d;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:17px;letter-spacing:.03em}header .pill{padding:3px 10px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.turn{border:1px solid var(--line);border-radius:8px;background:#0d1117;padding:9px 11px;margin-bottom:8px}
+.turn .meta{font-size:11px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap}.turn .meta .bad{color:var(--warn)}
+.turn p{margin:5px 0 0;white-space:pre-wrap;word-break:break-word}.turn p b{color:var(--muted);font-weight:600;font-size:11px;margin-right:6px;text-transform:uppercase}
+.turn p.tts{font-size:12px;color:var(--muted)}#convList{max-height:460px;overflow:auto}
+main{max-width:1320px;margin:0 auto;padding:16px;display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+@media(max-width:980px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+select,input,textarea{width:100%;background:#0d1117;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px 8px;font:inherit}
+textarea{min-height:64px;resize:vertical}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:8px 12px;cursor:pointer;font:inherit}
+button:hover{border-color:var(--accent)}button.primary{background:#173d33;border-color:#2a8f73;color:#b8ffe9}button.danger{background:#3a1717;border-color:#8f3a3a;color:#ffd1d1}
+button.warn{background:#3a2f15;border-color:#8f7430;color:#ffe9b8}button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.spacer{flex:1}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid var(--line);border-radius:99px;font-size:12px;background:#0d1117}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}.ok .dot{background:var(--accent)}.bad .dot{background:var(--red)}.warnb .dot{background:var(--warn)}
+.meter{height:8px;background:#0d1117;border:1px solid var(--line);border-radius:99px;overflow:hidden}.meter>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#f0b429)}
+.state{font-size:22px;font-weight:600;letter-spacing:.02em}.state small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.list{display:flex;flex-direction:column;gap:7px;max-height:260px;overflow:auto}
+.item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#0d1117}
+.item.active{border-color:var(--accent);background:#10241e}.item .name{flex:1;min-width:0}.item .name b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item .name span{font-size:11px;color:var(--muted)}
+pre{white-space:pre-wrap;word-break:break-word;font-size:11px;background:#0d1117;border:1px solid var(--line);border-radius:6px;padding:8px;max-height:170px;overflow:auto;margin:8px 0 0}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+.noticeWarn{margin-top:8px;padding:8px 10px;border:1px solid #8f7430;border-radius:7px;background:#2a2212;color:#ffe9b8}
+.activeTag{margin-left:6px;padding:1px 7px;border-radius:99px;background:#173d33;border:1px solid var(--accent);color:#b8ffe9;font-size:10px;font-weight:600;letter-spacing:.06em;vertical-align:middle}
+button[data-mode][aria-pressed="true"]{background:#173d33;border-color:#2a8f73;color:#b8ffe9}.ptt{padding:16px 20px;font-size:16px;flex:1;background:#15304d;border-color:#2f6ea8}
+.statusline{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px;gap:8px}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:20}.modal.open{display:flex}.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;width:min(520px,94vw)}
+</style>
+</head>
+<body>
+<header>
+  <h1>FERRUM <span style="color:var(--accent)">V06B</span></h1>
+  <span class="pill" id="engineBadge"><span class="dot"></span> Engine …</span>
+  <span class="pill" id="modeBadge">Modus …</span>
+  <a class="pill" href="/calibration" title="Interaktives Kalibrierungszentrum und Akustik-Testmodus öffnen">Kalibrierung</a>
+  <span class="spacer"></span>
+  <span class="hint" id="clock"></span>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <h2>Gesprächsmonitor</h2>
+      <div class="row" style="margin-bottom:8px">
+        <span class="badge" id="convBadge"><span class="dot"></span>Verbinde …</span>
+        <span class="spacer"></span>
+        <label style="display:flex;align-items:center;gap:6px;margin:0"><input type="checkbox" id="chkTts" style="width:auto"> TTS-Eingabe anzeigen (Diagnose)</label>
+        <button id="btnConvClear">Verlauf leeren</button>
+      </div>
+      <div id="convList" aria-live="polite"></div>
+      <div class="hint">Nur im Arbeitsspeicher dieses Laufs: wird nicht gespeichert und nicht protokolliert.</div>
+    </div>
+    <div class="card">
+      <h2>Gesprächsstatus</h2>
+      <div class="row" style="align-items:flex-start">
+        <div style="flex:1">
+          <div class="state" id="voiceState">Unbekannt<small id="voiceDetail">Warte auf Engine …</small></div>
+          <div class="statusline"><span id="wakeStatus">Wake Word: –</span><span id="muteStatus">Mikrofon: –</span><span id="listenMode">Modus: –</span></div>
+        </div>
+        <div class="row" style="justify-content:flex-end">
+          <button id="btnStop" class="danger" title="Sprachausgabe sofort stoppen (Barge-in)">■ Stop</button>
+          <button id="btnMute" class="warn">Mikrofon stumm</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button id="btnPtt" class="ptt">🎙 Push-to-Talk halten</button>
+        <button id="btnHandsFree" class="primary">Freihändig: …</button>
+        <button id="btnWake" class="primary">Wake Word: …</button>
+      </div>
+      <div class="hint">„Hey Jarvis“ lokal wecken oder Push-to-Talk nutzen. Jarvis darf sich nicht selbst aktivieren; Stop unterbricht die Ausgabe sofort.</div>
+    </div>
+
+    <div class="card">
+      <h2>Stimmidentität &amp; Betriebsmodus</h2>
+      <div class="grid">
+        <div><label>Stimmidentität (Voice Profile)</label><select id="selProfile"></select></div>
+        <div><label>Personality Selector (Platzhalter V06P)</label><select id="selPersonality"></select></div>
+      </div>
+      <div class="hint">Stimmprofil und Betriebsmodus sind getrennt: Ein Moduswechsel überschreibt das gewählte Profil nicht. QUALITY nutzt das bevorzugte Qualitätsmodell, BALANCED das schnellere Modell derselben Stimme, ECO/GAMING ressourcenschonende Alternativen.</div>
+      <div class="row" style="margin-top:10px" id="modeButtons">
+        <span class="hint" style="margin:0">Betriebsmodus:</span>
+        <button data-mode="eco" aria-pressed="false">ECO</button>
+        <button data-mode="balanced" aria-pressed="false">BALANCED</button>
+        <button data-mode="quality" aria-pressed="false">QUALITY</button>
+        <button data-mode="gaming" aria-pressed="false">GAMING</button>
+        <span class="spacer"></span>
+        <button id="btnPreview" class="primary">▶ Profil vorhören</button>
+      </div>
+      <div class="hint noticeWarn" id="voiceChangeNotice" style="display:none"></div>
+      <div class="hint" id="profileHint"></div>
+    </div>
+
+    <div class="card">
+      <h2>Audio-Geräte</h2>
+      <div class="grid">
+        <div><label>Mikrofon-Auswahl</label><select id="selInput"></select></div>
+        <div><label>Lautsprecher-Auswahl</label><select id="selOutput"></select></div>
+      </div>
+      <div class="row" style="margin-top:10px"><button id="btnApplyDevices">Geräte anwenden</button><span class="hint" id="deviceHint"></span></div>
+    </div>
+
+    <div class="card">
+      <h2>Text-Test (ohne Mikrofon)</h2>
+      <div class="row">
+        <input id="txtAsk" placeholder="Frage an Jarvis, z. B. Wie warm ist die RTX 3080?" style="flex:1">
+        <button id="btnAsk" class="primary">Fragen</button>
+      </div>
+      <div class="hint">Nutzt denselben Pipeline-Pfad Brain → Streaming TTS → WASAPI; nur die Spracheingabe wird übersprungen.</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>Modellstatus &amp; Ressourcen</h2>
+      <div class="grid3">
+        <div><label>VRAM</label><div id="resVram">–</div><div class="meter" style="margin-top:5px"><i id="barVram" style="width:0%"></i></div></div>
+        <div><label>RAM</label><div id="resRam">–</div><div class="meter" style="margin-top:5px"><i id="barRam" style="width:0%"></i></div></div>
+        <div><label>GPU Temp / Last</label><div id="resGpu">–</div></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <span class="badge" id="ttsBadge"><span class="dot"></span>TTS …</span>
+        <span class="badge" id="brainBadge"><span class="dot"></span>Brain …</span>
+        <span class="badge" id="sttBadge"><span class="dot"></span>STT …</span>
+        <span class="badge" id="aecBadge"><span class="dot"></span>AEC …</span>
+      </div>
+      <pre id="resProcs"></pre>
+    </div>
+
+    <div class="card">
+      <h2>Voice Profile Manager</h2>
+      <div class="list" id="profileList"></div>
+      <div class="row" style="margin-top:10px">
+        <button id="btnNewProfile">+ Neues Profil</button>
+        <button id="btnEditProfile">Bearbeiten</button>
+        <button id="btnDupProfile">Duplizieren</button>
+        <button id="btnDelProfile" class="danger">Löschen</button>
+      </div>
+      <div class="hint">Eigene Stimme liegt lokal unter <code>~/.ferrum/v06a_hf01/reference/</code> – nie im Git. Standardprofile sind geschützt; eigene Profile sind frei editierbar.</div>
+    </div>
+
+    <div class="card">
+      <h2>Voice Lab <span style="text-transform:none;color:var(--warn)">(experimentell)</span></h2>
+      <label>Voice Design Beschreibung (OmniVoice, lokal)</label>
+      <textarea id="txtDesign" placeholder="z. B. ruhige, warme erwachsene Stimme mit klarer Aussprache"></textarea>
+      <div class="row" style="margin-top:8px">
+        <input id="txtDesignText" placeholder="Testtext" value="Hallo Robin, das ist eine entworfene Stimme." style="flex:1">
+        <button id="btnDesign">Design-Vorschau</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="btnDesignSave">Design als Referenz speichern</button>
+        <span class="hint">Referenz-Export nach <code>~/.ferrum/v06b/voice-design-refs/</code>; keine automatische Übernahme in Qwen3-TTS.</span>
+      </div>
+      <div class="hint" id="designHint">OmniVoice/Chatterbox bleiben Voice-Lab-Optionen. Die Live-Qualität nutzt Qwen3-TTS Base (1.7B QUALITY, 0.6B BALANCED).</div>
+    </div>
+
+    <div class="card">
+      <h2>Hintergrundbetrieb &amp; Autostart</h2>
+      <div class="row">
+        <span class="badge ok"><span class="dot"></span>Läuft unabhängig vom Browser</span>
+        <label style="display:flex;align-items:center;gap:6px;margin:0;color:var(--text)"><input type="checkbox" id="chkAutostart" style="width:auto"> Autostart-Option (deaktiviert, keine Systemänderung)</label>
+      </div>
+      <div class="hint">Tray-Symbol: Status, Stummschaltung, Modus, UI öffnen, kontrolliert beenden. Autostart wird nur als Option gespeichert und ändert nichts in Windows.</div>
+    </div>
+
+    <div class="card">
+      <h2>Diagnose</h2>
+      <pre id="logBox">Bereit.</pre>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="profileModal"><div class="box">
+  <h2 id="modalTitle">Profil bearbeiten</h2>
+  <div class="grid">
+    <div><label>ID (a-z, 0-9, _-)</label><input id="fId"></div>
+    <div><label>Anzeigename</label><input id="fLabel"></div>
+    <div><label>Engine-Stimmprofil</label><select id="fEngine">
+      <option value="qwen17_jarvis">qwen17_jarvis (Qwen3-TTS 1.7B)</option>
+      <option value="qwen06_jarvis">qwen06_jarvis (Qwen3-TTS 0.6B)</option>
+      <option value="pocket_juergen">pocket_juergen (PocketTTS CPU)</option>
+      <option value="thorsten">thorsten (Piper CPU)</option>
+    </select></div>
+    <div><label>Ressourcen-/Betriebsprofil</label><select id="fRuntime">
+      <option value="quality">quality</option><option value="balanced">balanced</option>
+      <option value="gaming">gaming</option><option value="eco">eco</option>
+    </select></div>
+    <div><label>Anzeigemodell</label><input id="fModel"></div>
+    <div><label>Fallback-Profil</label><select id="fFallback"></select></div>
+    <div><label>Referenz-ID</label><input id="fRefId" placeholder="own_voice_ref15 oder leer"></div>
+    <div><label>Referenzpfad (lokal, außerhalb Git)</label><input id="fRefPath"></div>
+    <div><label>Vorschau-Kanal</label><select id="fPreview"><option value="engine">Engine (Rust/audio.cpp)</option><option value="hf02">Voice Lab (HF02)</option></select></div>
+    <div><label>HF02-Profil (nur Voice Lab)</label><select id="fHf02">
+      <option value="">–</option><option value="jarvis-omni-q8">jarvis-omni-q8</option>
+      <option value="jarvis-chatterbox-multi">jarvis-chatterbox-multi</option>
+    </select></div>
+  </div>
+  <div class="hint" id="formError" style="color:var(--red)"></div>
+  <div class="row" style="margin-top:12px;justify-content:flex-end">
+    <button id="btnModalCancel">Abbrechen</button><button id="btnModalSave" class="primary">Speichern</button>
+  </div>
+</div></div>
+
+<audio id="player"></audio>
+<script>
+const $ = id => document.getElementById(id);
+// Conversation monitor. All texts are inserted with textContent only.
+let convVersion = -1, convTurns = [];
+const SOURCES = {'ptt':'Sprache (Taste)','hands-free':'Sprache (freihändig)','wake-gate':'Sprache (Weckwort)','barge-in':'Sprache (Unterbrechung)','text':'Texteingabe'};
+function convEl(tag, cls, content){ const e = document.createElement(tag); if(cls) e.className = cls; if(content) e.textContent = content; return e; }
+function convLine(label, content, cls){ const p = convEl('p', cls); p.append(convEl('b', '', label), document.createTextNode(content)); return p; }
+function renderConversation(){
+  const list = $('convList'), stick = list.scrollTop + list.clientHeight >= list.scrollHeight - 30;
+  list.replaceChildren(...convTurns.map(t => {
+    const box = convEl('div', 'turn'), meta = convEl('div', 'meta');
+    meta.append(convEl('span', '', t.time), convEl('span', /Fehler|Nicht|Verworfen/.test(t.status) ? 'bad' : '', t.status));
+    if(t.source) meta.append(convEl('span', '', SOURCES[t.source] || t.source));
+    if(t.provider || t.model) meta.append(convEl('span', '', [t.provider, t.model].filter(Boolean).join(' / ')));
+    if(t.routeReason) meta.append(convEl('span', '', 'Route: ' + t.routeReason));
+    if(t.gpu) meta.append(convEl('span', '', 'GPU: ' + t.gpu));
+    if(t.actionStatus && t.actionStatus.label) meta.append(convEl('span', '', 'Aktion: ' + t.actionStatus.label));
+    box.append(meta);
+    if(t.input) box.append(convLine('Du', t.input));
+    if(t.original) box.append(convLine('Erkannt als', t.original));
+    if(t.answer) box.append(convLine('Jarvis', t.answer));
+    if(t.note) box.append(convLine('Hinweis', t.note));
+    if(t.actionStatus && t.actionStatus.detail) box.append(convLine('Aktion', t.actionStatus.detail));
+    if($('chkTts').checked && t.ttsInput) box.append(convLine('TTS', t.ttsInput, 'tts'));
+    return box;
+  }));
+  if(!convTurns.length) list.append(convEl('div', 'hint', 'Noch kein Gespräch. Sprich oder nutze den Text-Test.'));
+  if(stick) list.scrollTop = list.scrollHeight;
+}
+async function pollConversation(){
+  try{
+    const res = await fetch('/api/conversation?since=' + convVersion, {cache:'no-store'});
+    if(res.ok){
+      const data = await res.json();
+      $('convBadge').className = 'badge ' + (data.connected ? 'ok' : 'bad');
+      $('convBadge').lastChild.textContent = data.connected ? 'Live verbunden' : 'Keine Verbindung zur Engine';
+      if(!data.unchanged){ convVersion = data.version; convTurns = data.turns; renderConversation(); }
+    }
+  }catch(e){ $('convBadge').className = 'badge bad'; $('convBadge').lastChild.textContent = 'Manager nicht erreichbar'; }
+  setTimeout(pollConversation, document.hidden ? 4000 : 600);
+}
+$('chkTts').addEventListener('change', renderConversation);
+$('btnConvClear').addEventListener('click', () => fetch('/api/conversation/clear', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'}));
+renderConversation(); pollConversation();
+let APP = null, selectedProfile = null, modalMode = 'new', editId = null;
+// Escape all dynamic strings before innerHTML use (profile labels, device names, tones).
+const esc = v => String(v ?? '').replace(/[&<>"'`]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
+const player = $('player');
+function log(msg){ $('logBox').textContent = `[${new Date().toLocaleTimeString()}] ${typeof msg==='string'?msg:JSON.stringify(msg,null,2)}\n` + $('logBox').textContent.slice(0,4000); }
+async function api(path, opts={}){
+  const res = await fetch(path, {headers:{'Content-Type':'application/json'}, ...opts});
+  const text = await res.text(); let data; try{ data = text ? JSON.parse(text) : {}; }catch{ data = {raw:text}; }
+  if(!res.ok) throw Object.assign(new Error(data.message || data.error || ('HTTP '+res.status)), {data, status:res.status});
+  return data;
+}
+function setBadge(el, ok, text){ el.className = 'badge ' + (ok==='warn' ? 'warnb' : ok ? 'ok' : 'bad'); el.innerHTML = `<span class="dot"></span>${esc(text)}`; }
+function playWav(b64){ const a = new Audio('data:audio/wav;base64,' + b64); player.src = a.src; player.play().catch(e => log('Audio-Wiedergabe blockiert: ' + e.message)); }
+
+async function refresh(){
+  try{
+    APP = await api('/api/state');
+  }catch(e){ log('Manager nicht erreichbar: ' + e.message); return; }
+  const m = APP.manager, eng = APP.engine, st = eng.status || {}, set = eng.settings || {};
+  setBadge($('engineBadge'), eng.online, eng.online ? 'Engine online' : 'Engine offline');
+  const perf0 = st.performance || {};
+  const activeP0 = (m.voice_profiles || []).find(p => p.id === m.active_profile_id);
+  const identityLabel0 = activeP0 ? activeP0.label : (perf0.requestedProfile || 'auto');
+  $('modeBadge').textContent = `Stimme: ${identityLabel0} · Modus ${(m.active_mode || perf0.profile || '?').toUpperCase()}`;
+  const vs = st.state || st.voiceState || {};
+  const stateName = st.voice_state || st.state || (st.status && st.status.voice_state) || 'unbekannt';
+  const detail = st.detail || st.status_text || st.pipeline?.detail || 'Bereit';
+  const sObj = st;
+  $('voiceState').firstChild.textContent = ({idle:'Bereit',listening:'Hört zu',speaking:'Spricht',thinking:'Denkt nach',capturing:'Nimmt auf'})[sObj.state] || sObj.state || 'Bereit';
+  $('voiceDetail').textContent = sObj.detail || sObj.detail_text || 'Engine ' + (eng.online ? 'verbunden' : 'getrennt');
+  $('wakeStatus').textContent = 'Wake Word: ' + (m.wake_enabled ? 'an' : 'aus');
+  $('muteStatus').textContent = 'Mikrofon: ' + (sObj.muted ? 'stumm' : 'aktiv');
+  $('listenMode').textContent = 'Freihändig: ' + (m.hands_free ? 'an' : 'aus');
+  $('btnWake').textContent = 'Wake Word: ' + (m.wake_enabled ? 'AN' : 'AUS');
+  $('btnWake').className = m.wake_enabled ? 'primary' : '';
+  $('btnHandsFree').textContent = 'Freihändig: ' + (m.hands_free ? 'AN' : 'AUS');
+  $('btnHandsFree').className = m.hands_free ? 'primary' : '';
+  $('btnMute').textContent = sObj.muted ? 'Mikrofon aktivieren' : 'Mikrofon stumm';
+  $('chkAutostart').checked = !!(m.autostart && m.autostart.enabled);
+  $('selProfile').innerHTML = m.voice_profiles.map(p => `<option value="${esc(p.id)}" ${p.id===m.active_profile_id?'selected':''}>${esc(p.label)}</option>`).join('');
+  $('selPersonality').innerHTML = APP.personalities.map(p => `<option value="${esc(p.id)}" ${p.id===m.active_personality?'selected':''}>${esc(p.label)} – ${esc(p.tone)}</option>`).join('');
+  renderProfiles();
+  const dev = eng.devices || {};
+  const ins = (dev.inputs || dev.inputDevices || []).map(d => typeof d==='string'?d:(d.name||d.device||JSON.stringify(d)));
+  const outs = (dev.outputs || dev.outputDevices || []).map(d => typeof d==='string'?d:(d.name||d.device||JSON.stringify(d)));
+  const activeIn = dev.activeInput?.device || dev.activeInput || sObj.input_device || '';
+  const activeOut = dev.activeOutput?.device || dev.activeOutput || sObj.output_device || '';
+  const opts = (arr, active) => '<option value="">Standard / automatisch' + (active ? ' (' + esc(active) + ')' : '') + '</option>' + arr.map(n => `<option value="${esc(n)}" ${n===active?'selected':''}>${esc(n)}</option>`).join('');
+  $('selInput').innerHTML = opts([...new Set([...ins, ...(activeIn?[activeIn]:[])])], activeIn);
+  $('selOutput').innerHTML = opts([...new Set([...outs, ...(activeOut?[activeOut]:[])])], activeOut);
+  $('deviceHint').textContent = !ins.length && !outs.length ? (eng.online ? 'Geräte werden von der Engine gemeldet, sobald Audio geöffnet ist.' : 'Engine offline') : 'Aktuell: ' + (activeIn||'?') + ' → ' + (activeOut||'?');
+  // Status badges
+  const perf = st.performance || st.tts || {};
+  document.querySelectorAll('#modeButtons button[data-mode]').forEach(b => {
+    const on = (b.dataset.mode || '') === (AppActiveMode());
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  const notice = $('voiceChangeNotice');
+  if(perf.voiceChanged){
+    let noticeText = perf.voiceSwitchNote || 'Stimmwechsel aktiv.';
+    if(perf.voiceChangeReason) noticeText += ' Grund: ' + perf.voiceChangeReason;
+    if(perf.voicePreferencePreserved || perf.voiceIdentityRestoredOnReturn) noticeText += ' Das gewählte Profil bleibt gespeichert und wird beim Rückwechsel auf QUALITY/BALANCED wiederhergestellt.';
+    if(perf.voiceChangeUnavoidable && !noticeText.startsWith('Unvermeidbar')) noticeText = 'Unvermeidbarer Stimmwechsel. ' + noticeText;
+    notice.textContent = noticeText;
+    notice.style.display = 'block';
+  } else {
+    notice.textContent = '';
+    notice.style.display = 'none';
+  }
+  const tts = st.tts || {};
+  setBadge($('ttsBadge'), !!(eng.online && (tts.healthy !== false)), 'TTS: ' + (tts.engine || perf.engine || st.tts_engine || m.active_mode));
+  const health = eng.health || {};
+  const comps = health.components || health;
+  setBadge($('brainBadge'), !!(eng.online && (comps.brain?.ok !== false)), 'Brain: ' + ([...convTurns].reverse().find(t => t.model)?.model || comps.brain?.model || comps.brain?.provider || '–'));
+  setBadge($('sttBadge'), !!(eng.online && (comps.stt?.ok !== false)), 'STT: ' + (comps.stt?.provider || 'lokal'));
+  setBadge($('aecBadge'), !!(eng.online && (comps.echo?.ok !== false || health.echo?.enabled !== false)), 'AEC: ' + (health.echo?.mode || health.echo?.engine || 'AEC3'));
+  // Resources
+  const r = APP.resources, gpu = r.gpu, ram = r.ram;
+  if(gpu){ $('resVram').textContent = `${gpu.usedMiB} / ${gpu.totalMiB} MiB (frei ${gpu.freeMiB})`; $('barVram').style.width = (100*gpu.usedMiB/gpu.totalMiB).toFixed(1)+'%'; $('resGpu').textContent = `${gpu.tempC} °C / ${gpu.utilPct} %`; } else { $('resVram').textContent = 'nicht verfügbar'; }
+  if(ram){ $('resRam').textContent = `${ram.usedMiB} / ${ram.totalMiB} MiB`; $('barRam').style.width = ram.percent+'%'; } else $('resRam').textContent = 'nicht verfügbar';
+  $('resProcs').textContent = (r.processes || []).map(p => `${p.name} PID ${p.pid} ${p.rssMiB} MiB`).join('\n') || 'Keine Prozesse erkannt';
+  $('clock').textContent = new Date().toLocaleTimeString();
+}
+function AppActiveMode(){ return (APP && ((APP.engine && APP.engine.status && APP.engine.status.performance && APP.engine.status.performance.profile) || (APP.manager && APP.manager.active_mode))) || ''; }
+function renderProfiles(){
+  const m = APP.manager;
+  $('profileList').innerHTML = m.voice_profiles.map(p => `<div class="item ${p.id===m.active_profile_id?'active':''}" data-id="${esc(p.id)}">
+    <div class="name"><b>${esc(p.label)}${p.id===m.active_profile_id?'<span class="activeTag">AKTIV</span>':''}</b><span>Stimme: ${esc(p.engine_voice_profile)} · bevorzugter Modus: ${esc(p.runtime_profile)}${p.builtin?' · Standard':''}</span></div>
+    <button data-act="activate" data-id="${esc(p.id)}" class="primary">${p.id===m.active_profile_id?'Aktiv':'Aktivieren'}</button>
+    <button data-act="preview" data-id="${esc(p.id)}">▶</button>
+  </div>`).join('');
+  $('profileList').querySelectorAll('button').forEach(b => b.onclick = async ev => {
+    ev.stopPropagation();
+    const id = b.dataset.id;
+    if(b.dataset.act === 'activate'){ try{ const r = await api(`/api/profiles/${id}/activate`, {method:'POST', body:'{}'}); log(r); await refresh(); }catch(e){ log('Aktivieren fehlgeschlagen: ' + e.message); } }
+    else preview(id);
+  });
+  $('profileList').querySelectorAll('.item').forEach(el => el.onclick = () => { selectedProfile = el.dataset.id; $('profileHint').textContent = 'Ausgewählt: ' + selectedProfile; });
+}
+async function preview(id){
+  const p = APP.manager.voice_profiles.find(x => x.id === id);
+  if(!p) return;
+  $('profileHint').textContent = `Vorschau ${p.label} wird erzeugt (kaltes Modell kann einige Sekunden laden) …`;
+  log(`Vorschau ${id} …`);
+  try{
+    const r = await api(`/api/profiles/${id}/preview`, {method:'POST', body: JSON.stringify({text:'Hallo Robin, das ist eine Stimmprobe fuer dieses Profil.'})});
+    playWav(r.wavBase64);
+    $('profileHint').textContent = `Vorschau ${p.label}: ${r.previewEngine} · ${Math.round(r.elapsedMs || r.latencyMs || 0)} ms`;
+    log({preview: id, engine: r.previewEngine, latencyMs: r.latencyMs, elapsedMs: r.elapsedMs, durationMs: r.durationMs});
+  }catch(e){ $('profileHint').textContent = 'Vorschau fehlgeschlagen: ' + e.message; log(e.data || e.message); }
+}
+$('selProfile').onchange = async () => { try{ const r = await api(`/api/profiles/${$('selProfile').value}/activate`, {method:'POST', body:'{}'}); log(r); await refresh(); }catch(e){ log(e.message); } };
+$('selPersonality').onchange = async () => { try{ const r = await api('/api/personality', {method:'POST', body: JSON.stringify({id:$('selPersonality').value})}); log(r); await refresh(); }catch(e){ log(e.message); } };
+document.querySelectorAll('#modeButtons button[data-mode]').forEach(b => b.onclick = async () => {
+  try{ const r = await api('/api/mode', {method:'POST', body: JSON.stringify({mode:b.dataset.mode})}); log(r); await refresh(); }catch(e){ log('Moduswechsel: ' + e.message); }
+});
+$('btnPreview').onclick = () => { const id = selectedProfile || (APP && APP.manager.active_profile_id); if(id) preview(id); };
+$('btnApplyDevices').onclick = async () => {
+  try{ const r = await api('/api/control', {method:'POST', body: JSON.stringify({action:'devices', input_device:$('selInput').value, output_device:$('selOutput').value})}); log(r); await refresh(); }catch(e){ log('Gerätewechsel: ' + e.message); }
+};
+$('btnAsk').onclick = async () => {
+  const text = $('txtAsk').value.trim(); if(!text) return;
+  try{ const r = await api('/api/control', {method:'POST', body: JSON.stringify({action:'ask', text})}); log(r); }catch(e){ log('Frage: ' + e.message); }
+};
+$('txtAsk').onkeydown = e => { if(e.key === 'Enter') $('btnAsk').click(); };
+$('btnStop').onclick = async () => { try{ log(await api('/api/control', {method:'POST', body:JSON.stringify({action:'interrupt'})})); }catch(e){ log(e.message); } };
+$('btnWake').onclick = async () => { try{ const r = await api('/api/control', {method:'POST', body:JSON.stringify({action:'wake', enabled: !APP.manager.wake_enabled})}); log(r); await refresh(); }catch(e){ log(e.message); } };
+$('btnHandsFree').onclick = async () => { try{ const r = await api('/api/control', {method:'POST', body:JSON.stringify({action:'hands_free', enabled: !APP.manager.hands_free})}); log(r); await refresh(); }catch(e){ log(e.message); } };
+$('btnMute').onclick = async () => {
+  const muted = !(APP.engine.status && APP.engine.status.muted);
+  try{ log(await api('/api/control', {method:'POST', body:JSON.stringify({action:'mute', muted})})); await refresh(); }catch(e){ log(e.message); }
+};
+let pttDown = false;
+async function ptt(pressed){ try{ log(await api('/api/control', {method:'POST', body:JSON.stringify({action:'ptt', pressed})})); }catch(e){ log(e.message); } }
+$('btnPtt').onmousedown = () => { if(!pttDown){ pttDown = true; ptt(true); } };
+['mouseup','mouseleave','touchend'].forEach(ev => $('btnPtt').addEventListener(ev, () => { if(pttDown){ pttDown = false; ptt(false); } }));
+window.addEventListener('keydown', e => { if(e.code === 'Space' && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT' && !e.repeat){ e.preventDefault(); if(!pttDown){ pttDown = true; ptt(true); } } });
+window.addEventListener('keyup', e => { if(e.code === 'Space' && pttDown){ pttDown = false; ptt(false); } });
+$('chkAutostart').onchange = async () => { try{ log(await api('/api/autostart', {method:'POST', body:JSON.stringify({enabled:$('chkAutostart').checked})})); await refresh(); }catch(e){ log(e.message); } };
+
+function openModal(mode){
+  modalMode = mode; editId = selectedProfile || (APP && APP.manager.active_profile_id);
+  const existing = mode === 'edit' && APP ? APP.manager.voice_profiles.find(p => p.id === editId) : null;
+  $('modalTitle').textContent = existing ? 'Profil bearbeiten' : 'Neues Profil';
+  $('formError').textContent = '';
+  $('fId').value = existing ? existing.id : ''; $('fId').disabled = !!existing;
+  $('fLabel').value = existing ? existing.label : '';
+  (function fillEngineOptions(){
+    const sel = $('fEngine');
+    const seen = new Set(Array.from(sel.options).map(o => o.value));
+    (APP && APP.manager ? APP.manager.voice_profiles : []).forEach(p => {
+      const ep = p.engine_voice_profile;
+      if (ep && !seen.has(ep)) {
+        const o = document.createElement('option');
+        o.value = ep; o.textContent = `${ep} (${p.label})`;
+        sel.appendChild(o); seen.add(ep);
+      }
+    });
+    if (existing?.engine_voice_profile && !seen.has(existing.engine_voice_profile)) {
+      const o = document.createElement('option');
+      o.value = existing.engine_voice_profile; o.textContent = existing.engine_voice_profile;
+      sel.appendChild(o);
+    }
+  })();
+  $('fEngine').value = existing?.engine_voice_profile || 'qwen06_jarvis';
+  $('fRuntime').value = existing?.runtime_profile || 'balanced';
+  $('fModel').value = existing?.model || 'Eigenes Profil';
+  $('fFallback').innerHTML = APP.manager.voice_profiles.map(p => `<option value="${p.id}" ${p.id===(existing?.fallback_profile||'robin_qwen06')?'selected':''}>${p.label}</option>`).join('');
+  $('fRefId').value = existing?.reference_id || ''; $('fRefPath').value = existing?.reference_path || '';
+  $('fPreview').value = existing?.preview_via || 'engine'; $('fHf02').value = existing?.hf02_profile || '';
+  $('profileModal').classList.add('open');
+}
+$('btnNewProfile').onclick = () => openModal('new');
+$('btnEditProfile').onclick = () => { if(!selectedProfile){ log('Bitte zuerst ein Profil in der Liste anklicken.'); return; } openModal('edit'); };
+$('btnModalCancel').onclick = () => $('profileModal').classList.remove('open');
+$('btnModalSave').onclick = async () => {
+  const body = { id:$('fId').value.trim().toLowerCase(), label:$('fLabel').value.trim(), engine_voice_profile:$('fEngine').value,
+    runtime_profile:$('fRuntime').value, model:$('fModel').value.trim(), fallback_profile:$('fFallback').value,
+    reference_id:$('fRefId').value.trim(), reference_path:$('fRefPath').value.trim(), preview_via:$('fPreview').value, hf02_profile:$('fHf02').value };
+  try{
+    let r;
+    if(modalMode === 'edit') r = await api('/api/profiles/' + editId, {method:'PUT', body:JSON.stringify(body)});
+    else r = await api('/api/profiles', {method:'POST', body:JSON.stringify(body)});
+    log(r); $('profileModal').classList.remove('open'); selectedProfile = r.profile.id; await refresh();
+  }catch(e){ $('formError').textContent = e.message; }
+};
+$('btnDupProfile').onclick = async () => {
+  const id = selectedProfile || APP.manager.active_profile_id; if(!id) return;
+  const nid = prompt('Neue Profil-ID (a-z, 0-9, _-):', id + '_kopie'); if(!nid) return;
+  try{ const r = await api(`/api/profiles/${id}/duplicate`, {method:'POST', body:JSON.stringify({id:nid})}); log(r); selectedProfile = r.profile.id; await refresh(); }catch(e){ log(e.message); }
+};
+$('btnDelProfile').onclick = async () => {
+  const id = selectedProfile; if(!id) return;
+  if(!confirm('Profil ' + id + ' wirklich löschen?')) return;
+  try{ const r = await api('/api/profiles/' + id, {method:'DELETE'}); log(r); selectedProfile = null; await refresh(); }catch(e){ log('Löschen: ' + e.message); }
+};
+async function design(save){
+  const desc = $('txtDesign').value.trim() || 'freundliche, warme erwachsene Stimme, ruhig und klar';
+  const text = $('txtDesignText').value.trim() || 'Hallo Robin, das ist eine entworfene Stimme.';
+  $('designHint').textContent = 'Voice-Design-Vorschau läuft lokal über OmniVoice (kann einige Sekunden dauern) …';
+  log('Voice Design ' + (save ? '(speichern) ' : '(Vorschau) ') + desc);
+  try{
+    const r = await api('/api/design/preview', {method:'POST', body:JSON.stringify({description:desc, text, save})});
+    playWav(r.wavBase64);
+    $('designHint').textContent = r.note + (r.savedReferenceDir ? ' Gespeichert unter ' + r.savedReferenceDir : '');
+    log({ok:r.ok, engine:r.engine, elapsedMs:r.elapsedMs, savedReferenceDir:r.savedReferenceDir});
+  }catch(e){ $('designHint').textContent = 'Voice Design fehlgeschlagen: ' + e.message; log(e.data || e.message); }
+}
+$('btnDesign').onclick = () => design(false);
+$('btnDesignSave').onclick = () => design(true);
+refresh(); setInterval(refresh, 2000);
+</script>
+</body>
+</html>

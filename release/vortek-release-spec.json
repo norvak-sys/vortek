@@ -1,0 +1,103 @@
+{
+  "schema": "vortek.release-spec.v1",
+  "release_label": "unified-hf03-2026.12.25",
+  "components": [
+    {
+      "name": "platform",
+      "type": "git",
+      "repo": "vortek",
+      "commit": "00c67b8f7300431b9015f5f37b872d82935537e3",
+      "map": {
+        "evolution_platform": "platform/evolution_platform",
+        "evolution_memory": "platform/evolution_memory",
+        "contracts": "platform/contracts",
+        "scripts/vortek_runtime.py": "platform/scripts/vortek_runtime.py",
+        "scripts/vortek_release.py": "platform/scripts/vortek_release.py",
+        "scripts/vortek_boot.py": "platform/scripts/vortek_boot.py",
+        "scripts/ad04_trust_admin.py": "platform/scripts/ad04_trust_admin.py",
+        "ferrum-core/config/ferrum-gateway.live.toml": "config/ferrum-gateway.live.toml",
+        "scripts/vortek_review.py": "platform/scripts/vortek_review.py"
+      },
+      "approval": "AUSSTEHEND: Dieser Text hat keine Wirkung; freigegeben wird nur durch die signierte Attestation."
+    },
+    {
+      "name": "gateway",
+      "type": "file",
+      "source": "Research/VORTEK-UNIFIED-HF01/rc/bin/ferrum-gateway.exe",
+      "sha256": "10c58c6d964040760aa4f16ca904e9e115c2ff23ca638d78f6e2532bd7d22ae0",
+      "to": "bin/ferrum-gateway.exe",
+      "commit": "68d8d0f1abc2fea763a484d88d7798fc883323a4",
+      "approval": "AUSSTEHEND: Dieser Text hat keine Wirkung; freigegeben wird nur durch die signierte Attestation."
+    },
+    {
+      "name": "jarvis",
+      "type": "file",
+      "source": "Research/VORTEK-UNIFIED-HF03/rc/bin/ferrum-jarvis.exe",
+      "sha256": "c3a234e56d1c15c7eb1786cccc52d8fdffab0a19285eb87ee302e8c8c051bbcf",
+      "to": "bin/ferrum-jarvis.exe",
+      "commit": "1eca01c6b54184c9266416d94ec03f516a84eb85",
+      "approval": "AUSSTEHEND: Dieser Text hat keine Wirkung; freigegeben wird nur durch die signierte Attestation."
+    },
+    {
+      "name": "voice-engine",
+      "type": "file",
+      "source": "Research/VORTEK-UNIFIED-HF01/rc/bin/ferrum-voice.exe",
+      "sha256": "e2db87ae54d1b104165e2aa9f9d2faa8fa0adceba198f9026a918c6e36327b22",
+      "to": "voice/voice-engine/target/release/ferrum-voice.exe",
+      "commit": "00c67b8f7300431b9015f5f37b872d82935537e3",
+      "approval": "AUSSTEHEND: Dieser Text hat keine Wirkung; freigegeben wird nur durch die signierte Attestation."
+    },
+    {
+      "name": "voice-runtime",
+      "type": "git",
+      "repo": "vortek",
+      "commit": "00c67b8f7300431b9015f5f37b872d82935537e3",
+      "map": {
+        "v06b": "voice/v06b",
+        "v06a_hf01": "voice/v06a_hf01",
+        "v06a_hf02": "voice/v06a_hf02",
+        "voice-engine/config": "voice/voice-engine/config",
+        "voice-engine/sidecars": "voice/voice-engine/sidecars"
+      },
+      "approval": "AUSSTEHEND: Dieser Text hat keine Wirkung; freigegeben wird nur durch die signierte Attestation."
+    },
+    {
+      "name": "ca09-core-paket",
+      "type": "file",
+      "source": "Research/VORTEK-CA09-INSTALL/Ferrum-Core-CA09-3e54b5e.zip",
+      "sha256": "f1a53e1c923478802284c5f6e0810b4a0e010cd63902cf8542260dd0db410adc",
+      "to": "independent/ca09-core/Ferrum-Core-CA09-3e54b5e.zip",
+      "commit": "3e54b5ecb09bfdbd63da650bc5a9e27fb29c5c8b",
+      "approval": "AUSSTEHEND: Dieser Text hat keine Wirkung; freigegeben wird nur durch die signierte Attestation."
+    }
+  ],
+  "entry": {
+    "platform_root": "platform",
+    "gateway_exe": "bin/ferrum-gateway.exe",
+    "gateway_config": "config/ferrum-gateway.live.toml",
+    "jarvis_exe": "bin/ferrum-jarvis.exe",
+    "voice_root": "voice",
+    "registry_signature": "registry.sig.json"
+  },
+  "settings": {
+    "identity": "legacy",
+    "model": "ferrum-qwen:4b",
+    "model_digest": "f0ea13eb195eaa06a8ea00503efe8cd08ff0b0cec56363e1616e39acb253bc29",
+    "voice_profile": "vs_jarvis_qwen17",
+    "voice_performance": "quality",
+    "vram_model_catalog": null,
+    "rtdi_adapter_addr": null,
+    "rtdi_semantic_model": null,
+    "tts_decoder_profile": "windowed"
+  },
+  "external": [
+    {
+      "root": "~/.ferrum/v06a_hf02/bin/audio-v0.9.8-bin-windows-x64-cuda12.4",
+      "tree_sha256": "b980184037564d58695175da509b8469f605ade911bd952e1878ea671bd22b49"
+    },
+    {
+      "root": "~/.ferrum/v06a_hf02/bin/audio-v0.9.8-bin-windows-x64-cpu",
+      "tree_sha256": "64c50df7937ba80620682e3b88f249fa09ca0cc0bd51777112d8362c82b9357d"
+    }
+  ]
+}

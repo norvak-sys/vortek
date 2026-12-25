@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://norvak.local/schemas/vortek.activity-event.v1.schema.json",
+  "title": "Vortek Activity Event v1",
+  "description": "Strukturiertes, sichtbares Aktivitaetsereignis. Interne Modellgedankengaenge, Systemprompts und Secrets sind ausgeschlossen.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "event_id",
+    "occurred_at_utc",
+    "activity_id",
+    "event_type",
+    "actor",
+    "trace",
+    "visibility",
+    "summary"
+  ],
+  "properties": {
+    "schema": {
+      "const": "vortek.activity-event.v1"
+    },
+    "event_id": {
+      "type": "string",
+      "pattern": "^evt_[0-9a-f]{8,32}$"
+    },
+    "occurred_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "activity_id": {
+      "type": "string",
+      "pattern": "^act_[0-9a-f]{8,32}$"
+    },
+    "event_type": {
+      "enum": [
+        "plan.created",
+        "step.planned",
+        "action.proposed",
+        "policy.decided",
+        "approval.requested",
+        "approval.decided",
+        "action.started",
+        "action.result",
+        "action.failed",
+        "action.cancelled",
+        "loop.detected",
+        "loop.strategy_changed",
+        "loop.stopped",
+        "cognitive.understanding",
+        "cognitive.planning",
+        "cognitive.action_proposed",
+        "cognitive.permission_check",
+        "cognitive.executing",
+        "cognitive.result_received",
+        "cognitive.completed",
+        "cognitive.rejected",
+        "cognitive.failed",
+        "cognitive.cancelled"
+      ]
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "component"
+      ],
+      "properties": {
+        "component": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "session_id": {
+          "type": "string",
+          "pattern": "^ses_[0-9a-f]{8,32}$"
+        },
+        "device_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "principal_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]{1,63}$"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{2,31}$"
+        }
+      }
+    },
+    "trace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "trace_id",
+        "span_id",
+        "correlation_id"
+      ],
+      "properties": {
+        "trace_id": {
+          "type": "string",
+          "pattern": "^tr_[0-9a-f]{8,32}$"
+        },
+        "span_id": {
+          "type": "string",
+          "pattern": "^sp_[0-9a-f]{4,16}$"
+        },
+        "correlation_id": {
+          "type": "string",
+          "pattern": "^cor_[0-9a-f]{8,32}$"
+        }
+      }
+    },
+    "visibility": {
+      "enum": [
+        "user",
+        "operator",
+        "audit"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action_id",
+        "action_version",
+        "state"
+      ],
+      "properties": {
+        "action_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+        },
+        "action_version": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$"
+        },
+        "state": {
+          "enum": [
+            "proposed",
+            "policy_pending",
+            "approval_pending",
+            "authorized",
+            "running",
+            "succeeded",
+            "failed",
+            "cancelled",
+            "timed_out",
+            "expired",
+            "denied",
+            "rejected",
+            "closed"
+          ]
+        }
+      }
+    },
+    "parameters_redacted": {
+      "type": "object",
+      "maxProperties": 16
+    },
+    "result_summary": {
+      "type": "string",
+      "maxLength": 240
+    },
+    "error_code": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{2,63}$"
+    },
+    "approval_id": {
+      "type": "string",
+      "pattern": "^apr_[0-9a-f]{8,32}$"
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600000
+    },
+    "resource_usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "duration_ms"
+      ],
+      "properties": {
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 600000
+        },
+        "cpu_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "peak_rss_mb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "model_calls": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "progress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "made_progress"
+      ],
+      "properties": {
+        "objective": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "before": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "after": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "made_progress": {
+          "type": "boolean"
+        }
+      }
+    },
+    "redaction_applied": {
+      "type": "boolean"
+    },
+    "request_id": {
+      "type": "string",
+      "pattern": "^req_[0-9a-f]{8,32}$",
+      "description": "Korrelations-ID der ausloesenden ActionRequest (CA01)."
+    }
+  }
+}

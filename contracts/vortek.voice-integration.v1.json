@@ -1,0 +1,169 @@
+{
+  "proto": "vortek.voice-integration.v1",
+  "release": "1.3.0",
+  "status": "jointly_accepted",
+  "description": "Plattformseitiger Integrationsvertrag zwischen Cognitive Runtime (VORTEK Platform) und Voice-Engine. Gemeinsam mit dem Voice-Owner fachlich abgenommen (CA07-D5 Finalization, 2026-12-21); Konformitaet wird ueber das gemeinsame Fixture, die Konformitaetstests und die synthetischen Loopback-Transportnachweise belegt; Live-Nachweise bleiben offen. Sprachaudio ist keine Authentisierung.",
+  "naming": {
+    "ferrum.voice.v1.json": "Wire-Vertrag der Voice-Engine (Eigentuemer: Voice-Worktree). Die Kopie hier ist byte-identisch und nur Referenz; sie wird nie hier editiert.",
+    "vortek.voice-integration.v1": "Dieses Dokument (Eigentuemer: Plattform). Versionsnummern beider Dokumente sind unabhaengig; 1.1.0 der alten Voice-Vertragskopie und 'Integrationsvertrag v1.1' (CA07-D1-Entwurf) sind verschiedene Artefakte."
+  },
+  "requires": {
+    "voice_contract": {
+      "file": "contracts/ferrum.voice.v1.json",
+      "proto": "ferrum.voice.v1",
+      "release_min": "1.8.0",
+      "release_major": 1,
+      "sha256": "fb2dcaf6a7088293a3ac79ec3c2a50ad7c6ee5ad063b860c1c07f47be4059ff3",
+      "compatibility": "Plattform konsumiert nur additive Felder (voice.playback, turnId). Unbekannte Events/Felder werden verworfen und gezaehlt, nie interpretiert. Minor-Erhoehungen >=1.8.0 innerhalb Major 1 sind kompatibel, sofern Fixture-Tests gruen sind; Major-Wechsel erfordert neuen Plattformvertrag.",
+      "sha256_raw_at_copy": "a77769bb4f7582786972623103f7c00d341657619d87f5df6448af0f87a4e4da"
+    },
+    "shared_fixture": {
+      "file": "contracts/ca07_voice_integration_fixture.json",
+      "sha256": "3406cf27563d792b1d9e0a4b819da3ceece138702ded41ec4986e7c6e8516cc6",
+      "rule": "Aenderungen nur gemeinsam mit dem Voice-Owner; Hash wird in beiden Repos gepinnt."
+    },
+    "hash_rule": "sha256 ueber LF-normalisierten Inhalt (CRLF->LF); sha256_raw_at_copy ist der Rohhash der Kopie (entspricht dem Voice-Worktree-Stand).",
+    "voice_engine_behavior": {
+      "reference_commit": "7ae38f2b6abdd918c0bd88f693bc66a7da8074c7",
+      "branch": "freebuff/hf04-natural-barge-in",
+      "requires": [
+        "voice.snapshot.seq ist die exakte Broadcast-Grenze (Abo + Snapshot atomar unter events_lock); jedes danach gelieferte Event hat seq > snapshot.seq, das erste == snapshot.seq + 1",
+        "EOF ohne assistant.done/assistant.error => brain_stream_incomplete (retryable=false), nie Done"
+      ],
+      "note": "Verhalten, kein Schema: ferrum.voice.v1.json bleibt 1.8.0. Gegen aeltere Engine-Staende (z. B. 55b12db, status.seq nur bei voice.state) meldet der strikte Konsument false-positive Luecken und bleibt fail-closed (503 voice_events_unreliable)."
+    }
+  },
+  "route": {
+    "method": "POST",
+    "path": "/v1/jarvis/ask",
+    "bind": "127.0.0.1:19890",
+    "response_proto": "ferrum.integration.v1",
+    "response_media_type": "text/event-stream",
+    "auth": "Authorization: Bearer <NORVAK_VOICE_CHANNEL_TOKEN> (>=24 Zeichen, verschieden von Plattform-, Gateway- und Voice-Engine-Token); nur diese Route akzeptiert dieses Token",
+    "request": {
+      "fields": [
+        "text",
+        "requestId",
+        "voice",
+        "stream"
+      ],
+      "text": "1..512 Zeichen",
+      "requestId": "turn_ids.pattern; identisch mit voice turnId",
+      "forbidden_body_keys": [
+        "credential",
+        "role",
+        "principal",
+        "session_id",
+        "sessionid",
+        "device_id",
+        "deviceid",
+        "actor",
+        "token"
+      ]
+    },
+    "principal": "serverseitig: role observer, actor voice-channel, kein Client-Credential",
+    "http_status": {
+      "400": [
+        "text_invalid",
+        "request_id_invalid",
+        "client_identity_not_accepted",
+        "voice_turn_invalid"
+      ],
+      "401": [
+        "unauthorized",
+        "identity_*"
+      ],
+      "404": [
+        "not_found (Route ohne konfiguriertes NORVAK_VOICE_CHANNEL_TOKEN nicht vorhanden; Pruefung vor Authentifizierung und Validierung)"
+      ],
+      "409": [
+        "duplicate_turn"
+      ],
+      "429": [
+        "voice_capacity",
+        "rate_limited"
+      ],
+      "503": [
+        "voice_events_unavailable",
+        "voice_events_unreliable",
+        "capability_not_available"
+      ],
+      "403": "sonstige Ablehnung (fail-closed)"
+    },
+    "sse_events": {
+      "assistant.delta": "{text}",
+      "assistant.done": "{kind,displayText,source,mode,turnId,phase}",
+      "assistant.error": "{code,message,retryable:false}"
+    },
+    "sse_rules": [
+      "assistant.delta und assistant.done werden in EINEM Schreibvorgang gesendet (CA07-D4A); das garantiert kein assistant.done bei Verbindungsabbruch",
+      "Textende (assistant.done) beendet NICHT den Audio-Lifecycle",
+      "Jede Antwort endet mit assistant.done, assistant.error, HTTP-Fehlerstatus oder Verbindungsabbruch; kein stilles Ende",
+      "Ein Strom, der ohne assistant.done/assistant.error endet, ist fuer die Voice-Engine brain_stream_incomplete (retryable=false), auch nach Deltas; kein Done, kein Retry, kein Fallback",
+      "kein Retry, kein Gateway-/Ollama-Fallback"
+    ]
+  },
+  "turn_ids": {
+    "pattern": "^[A-Za-z0-9._:-]{1,64}$",
+    "forbidden_prefixes": [
+      "vpc_",
+      "crd_",
+      "Bearer "
+    ],
+    "same_as_request_id": true
+  },
+  "event_channel": {
+    "source": "GET /v1/voice/events (ferrum.voice.v1, Bearer FERRUM_VOICE_TOKEN), loopback-only",
+    "consumed_events": [
+      "voice.snapshot",
+      "voice.playback",
+      "voice.barge_in",
+      "voice.turn",
+      "voice.error"
+    ],
+    "ignored_by_design": {
+      "voice.interrupt": "keine Presence-Wirkung; Abbruch kommt ueber voice.playback cancelled / voice.turn cancelled",
+      "voice.barge_in preempted": "keine Presence-Wirkung (Zaehler invalid)",
+      "voice.turn preempted": "keine Presence-Wirkung"
+    },
+    "playback_mapping": {
+      "started": "awaiting_audio -> speaking",
+      "ended": "speaking|awaiting_audio -> completed",
+      "cancelled": "-> cancelled",
+      "error": "-> error (code<=64, sonst playback_error)"
+    },
+    "sequence_rules": [
+      "Event vor erstem Snapshot: nicht zugestellt",
+      "voice.snapshot.seq ist die exakte Broadcast-Grenze; das erste Live-Event muss snapshot.seq + 1 tragen, danach strikt seq == last+1 (keine Untergrenzen-Semantik)",
+      "seq <= last: Duplikat; seq > last+1 (auch unmittelbar nach dem Snapshot): Verlust (seq_gap) -> alle Turns abbrechen, unzuverlaessig bis neuer Snapshot",
+      "Snapshot mitten im Strom (Lag oder Engine-Neustart): immer Verlust (snapshot_resync), danach neue strikte Grenze",
+      "ungueltige seq: Verlust (seq_invalid); Verbindungsabbruch/Read-Timeout: Verlust (connection_lost)",
+      "Grenze: Strikte Pruefung belegt Lueckenfreiheit gegen die Engine-Zusage (7ae38f2), lokale Fixtures und den synthetischen Loopback-Transport (CA07-D5); kein Live-Nachweis (K2 real offen)"
+    ],
+    "watchdog": {
+      "audio_start_s": 5,
+      "playback_max_s": 120,
+      "outcome": "cancelled/audio_timeout"
+    }
+  },
+  "adapter_observations": {
+    "http_400": "Voice-Adapter mappt auf generisches brain_error (fail-closed, kein Retry); akzeptiert",
+    "http_401": "invalid_api_key, retryable=false",
+    "timeout": "brain_unavailable, retryable=true laut Adapter; Engine wiederholt NICHT; akzeptiert (Plattform braucht keine Aenderung)",
+    "brain_stream_incomplete": "Voice-Adapter (7ae38f2): EOF ohne assistant.done/assistant.error => Fehler brain_stream_incomplete, retryable=false, kein Done-Chunk, kein Retry (auch kein automatischer); Plattform wiederholt nie selbststaendig"
+  },
+  "known_limits": {
+    "backend_inference_cancel": "Cancel/Disconnect gibt den Inference-Slot erst frei, wenn der Worker real endet; die Backend-Generierung selbst wird nicht aktiv abgebrochen (live NICHT gemessen).",
+    "live_evidence": "Synthetische Transportnachweise (CA07-D5: Loopback mit echtem Voice-Server, echter Plattform und echtem VoiceEventConsumer; Fake-Chat, Mock-TTS, NullSink, synthetische Tokens) belegen den bidirektionalen HTTP-/SSE-Transport. Kein Live-Nachweis mit echten Modellen/Audio, produktiver Bindung 19890 oder K2-End-to-End; diese bleiben offen.",
+    "assistant_done_not_guaranteed": "Atomarer Write garantiert kein assistant.done; ein Abbruch im Write wird voice-seitig als brain_stream_incomplete (Fehler) behandelt, nicht mehr als Erfolg."
+  },
+  "open_findings": {
+    "voice_realtime_F2": "offen: unbounded/try_lock Signalpfad (CA07-D3/D4B-Klassifikation MEDIUM/LOW)",
+    "voice_realtime_F3": "offen, vorbestehend: CPAL-Error-Callback blockiert/loggt (MEDIUM)",
+    "voice_realtime_F4": "offen, vorbestehend: Queue-Mutex (LOW)",
+    "h08_unexplained_run": "ungeklaert: einmaliger Fehllauf von test_h08_playback_limit_and_timer_release (CA07-D4A), einzeln 6/6 und Wiederholung OK; Ursache nicht bewiesen",
+    "backend_inference_cancel": "unverifiziert: Slot frei = Worker beendet, nicht Backend idle; live nicht gemessen",
+    "rt12_real_shutdown": "nicht verifiziert: echter stop-v06b.ps1-Lauf nicht ausgefuehrt; nur isolierter Selbsttest (D4B)",
+    "k2_end_to_end": "teilweise belegt: synthetischer Loopback-Transport inklusive GET /v1/voice/events gegen echten Voice-Server (CA07-D5) verifiziert; echter Live-Lauf mit Modellen/Audio/produktiver Route 19890 (K2 real) offen"
+  }
+}

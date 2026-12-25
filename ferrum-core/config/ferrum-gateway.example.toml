@@ -1,0 +1,117 @@
+# FERRUM gateway example configuration.
+# No token and no provider key belongs in this file.
+# Set FERRUM_GATEWAY_TOKEN in the environment before starting the server.
+
+[server]
+bind = "127.0.0.1"
+port = 8787
+max_request_bytes = 1048576
+request_timeout_ms = 30000
+# Total time budget for one request across all provider attempts.
+request_budget_ms = 30000
+audit_log = "logs/ferrum-audit.jsonl"
+# Exact browser origin of the local demo UI. No wildcard.
+allowed_origin = "http://127.0.0.1:3000"
+# Model marked as default in GET /v1/models. Falls back to the first provider.
+default_model = "ferrum-mock-1"
+# Circuit breaker: three consecutive failures open the provider for 60 seconds.
+circuit_failure_threshold = 3
+provider_cooldown_ms = 60000
+slow_threshold_ms = 1000
+# Daily cost brake per model. Exceeding either limit returns HTTP 429.
+daily_token_limit = 100000
+daily_request_limit = 1000
+# Default usage file: ~/.ferrum/usage.json (override with an absolute path).
+# usage_file = "~/.ferrum/usage.json"
+# Pending approvals expire after 30 seconds.
+approval_ttl_ms = 30000
+
+[auth]
+token_env = "FERRUM_GATEWAY_TOKEN"
+
+# Optional JARVIS brain adapter (e01b-stdio/1). Disabled by default; the UI
+# then shows JARVIS as "nicht konfiguriert" and keeps the local demo brain.
+# Enable with FERRUM_JARVIS_BIN=<path to ferrum-jarvis.exe> or set binary here.
+[jarvis]
+enabled = false
+binary = ""
+# personal adds --personal to the child process. allow_fcc must stay false:
+# the legacy online path is not part of this build and true is refused at start-up.
+personal = false
+allow_fcc = false
+# Provider routing mode. Default: local (only mock and loopback providers).
+# - local:  never sends requests to cloud providers.
+# - hybrid: local by default; complex, non-sensitive tasks may use a cloud
+#           provider only when cloud_opt_in = true. Local failures never fall
+#           back to cloud. Sensitive data and local system commands stay local.
+# - cloud:  uses cloud providers; also requires cloud_opt_in = true.
+# mode can be overridden with FERRUM_ROUTING_MODE, cloud_opt_in with
+# FERRUM_ROUTING_CLOUD_OPT_IN. Switching from local to hybrid/cloud is always an
+# explicit opt-in. Never put provider keys in this file.
+# [routing]
+# mode = "local"
+# cloud_opt_in = false
+
+# The first provider fails on purpose so the demo shows the fallback chain.
+[[providers]]
+name = "mock-primary"
+kind = "mock"
+model = "ferrum-mock-1"
+behavior = "error"
+delay_ms = 0
+
+[[providers]]
+name = "mock-fallback"
+kind = "mock"
+model = "ferrum-mock-1"
+behavior = "success"
+delay_ms = 0
+
+# Self-test only: model ferrum-timeout-1 times out after 1200 ms.
+[[providers]]
+name = "mock-timeout"
+kind = "mock"
+model = "ferrum-timeout-1"
+behavior = "timeout"
+delay_ms = 5000
+timeout_ms = 1200
+
+# Self-test only: model ferrum-slow-1 answers after 800 ms, so the UI can abort.
+[[providers]]
+name = "mock-slow"
+kind = "mock"
+model = "ferrum-slow-1"
+behavior = "success"
+delay_ms = 800
+
+# Optional real local endpoint (for example Ollama). Uncomment only when a local
+# OpenAI-compatible server is running. The key is read from the named environment
+# variable; it is never written to this file.
+# [[providers]]
+# name = "local-openai"
+# kind = "openai_compatible"
+# base_url = "http://127.0.0.1:11434/v1"
+# model = "qwen2.5:3b"
+# api_key_env = "FERRUM_LOCAL_API_KEY"
+# timeout_ms = 30000
+
+# Optional NVIDIA-hosted inference (NVIDIA NIM / API Catalog). Disabled by
+# default: uncomment only for explicit opt-in to online inference. Never put the
+# API key in this file. The key is read from the environment variable named by
+# api_key_env (default: NVIDIA_API_KEY); if that is unset, the secure key store
+# is checked under the provider name (`ferrum-gateway key set nvidia-nim`).
+# The provider joins the ordered fallback chain only where it is placed here;
+# there is no automatic cloud fallback.
+# Model IDs are plain provider model names from build.nvidia.com (for example
+# nvidia/nemotron-3.5-lightning-30b-a3b or meta/llama-3.3-70b-instruct).
+# `model_env` can override `model` without editing this file.
+# [[providers]]
+# name = "nvidia-nim"
+# kind = "nvidia_nim"
+# base_url = "https://integrate.api.nvidia.com/v1"
+# model = "nvidia/nemotron-3.5-lightning-30b-a3b"
+# model_env = "NVIDIA_MODEL"
+# api_key_env = "NVIDIA_API_KEY"
+# timeout_ms = 60000
+# enable_thinking = false
+# max_tokens = 128

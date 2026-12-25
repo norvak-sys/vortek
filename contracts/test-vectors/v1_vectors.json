@@ -1,0 +1,226 @@
+{
+  "proto": "ferrum.integration.v1",
+  "contract_version": "1.0.0",
+  "description": "Testvektoren für Evolution UI, Evolution Gateway und JARVIS (e01b-stdio/1). Quellen: app/contracts/ferrum.integration.v1.json, ferrum-jarvis/fixtures/e01b.jsonl.",
+  "vectors": [
+    {
+      "id": "envelope.assistant_delta",
+      "kind": "envelope",
+      "value": {
+        "proto": "ferrum.integration.v1",
+        "type": "assistant.delta",
+        "id": "turn-1",
+        "ts": 1797176216863,
+        "source": "evolution-gateway",
+        "data": { "text": "Hallo" }
+      },
+      "valid": true
+    },
+    {
+      "id": "envelope.unknown_major_rejected",
+      "kind": "unsupported",
+      "value": {
+        "proto": "ferrum.integration.v2",
+        "type": "assistant.delta",
+        "id": "turn-1",
+        "ts": 1797176216863,
+        "source": "evolution-gateway",
+        "data": { "text": "Hallo" }
+      },
+      "valid": false,
+      "expected_error": "contract_unsupported"
+    },
+    {
+      "id": "jarvis.hello",
+      "kind": "jarvis_http",
+      "request": { "method": "GET", "path": "/v1/jarvis/status" },
+      "e01b_exchange": [
+        { "in": { "op": "hello", "id": 1 }, "out": [
+          { "id": 1, "event": "done", "data": { "protocol": "e01b-stdio/1", "connected": true, "mode": "ECO", "active": null, "state": "ready", "personalOptIn": false, "fccOptIn": false } }
+        ] },
+        { "in": { "op": "status", "id": 2 }, "out": [
+          { "id": 2, "event": "done", "data": { "protocol": "e01b-stdio/1", "connected": true, "mode": "ECO", "active": null, "state": "ready", "personalOptIn": false, "fccOptIn": false } }
+        ] }
+      ],
+      "expected": {
+        "type": "component.status",
+        "source": "evolution-gateway",
+        "data": { "component": "ferrum-jarvis", "connection": "connected", "protocol": "e01b-stdio/1", "configured": true }
+      }
+    },
+    {
+      "id": "jarvis.capabilities",
+      "kind": "jarvis_http",
+      "request": { "method": "GET", "path": "/v1/jarvis/capabilities" },
+      "e01b_exchange": [
+        { "in": { "op": "capabilities", "id": 1 }, "out": [
+          { "id": 1, "event": "done", "data": { "registry": [{ "name": "system.status", "access": "read", "available": true }, { "name": "hardware.temperature", "access": "read", "available": true }, { "name": "hardware.memory", "access": "read", "available": true }, { "name": "hardware.load", "access": "read", "available": true }, { "name": "cooling.status", "access": "read", "available": true }], "stream": true, "cancel": true, "modes": ["ECO", "LOCAL", "GAMING", "OFFLINE", "ONLINE"], "fccOptIn": false } }
+        ] }
+      ],
+      "expected": {
+        "type": "capabilities",
+        "source": "evolution-gateway",
+        "data": { "component": "ferrum-jarvis", "capabilities": ["jarvis.stream", "jarvis.cancel", "jarvis.telemetry", "jarvis.modes"] }
+      }
+    },
+    {
+      "id": "jarvis.ask_stream",
+      "kind": "jarvis_http",
+      "request": { "method": "POST", "path": "/v1/jarvis/ask", "body": { "text": "Wie warm ist meine Grafikkarte?", "requestId": "turn-7" } },
+      "e01b_exchange": [
+        { "in": { "op": "ask", "id": 1, "text": "Wie warm ist meine Grafikkarte?" }, "out": [
+          { "id": 1, "event": "start", "data": { "kind": "local_chat", "model": "Qwen3.5-4B", "contextBytes": 120 } },
+          { "id": 1, "event": "delta", "data": { "text": "Die Grafikkarte " } },
+          { "id": 1, "event": "delta", "data": { "text": "liegt bei 46 °C." } },
+          { "id": 1, "event": "done", "data": { "kind": "local_chat", "trusted": false } }
+        ] }
+      ],
+      "expected": {
+        "http_status": 200,
+        "content_type": "text/event-stream",
+        "events": [
+          { "type": "assistant.state", "id": "turn-7", "data": { "state": "thinking" } },
+          { "type": "assistant.state", "id": "turn-7", "data": { "state": "speaking" } },
+          { "type": "assistant.delta", "id": "turn-7", "data": { "text": "Die Grafikkarte " } },
+          { "type": "assistant.delta", "id": "turn-7", "data": { "text": "liegt bei 46 °C." } },
+          { "type": "assistant.done", "id": "turn-7", "data": { "text": "Die Grafikkarte liegt bei 46 °C.", "kind": "local_chat", "trusted": false } }
+        ]
+      }
+    },
+    {
+      "id": "jarvis.deterministic_without_start",
+      "kind": "jarvis_http",
+      "request": { "method": "POST", "path": "/v1/jarvis/ask", "body": { "text": "Welche Systemdaten stehen dir zur Verfügung?", "requestId": "turn-8" } },
+      "e01b_exchange": [
+        { "in": { "op": "ask", "id": 1, "text": "Welche Systemdaten stehen dir zur Verfügung?" }, "out": [
+          { "id": 1, "event": "delta", "data": { "text": "CPU 34 %." } },
+          { "id": 1, "event": "done", "data": { "kind": "deterministic" } }
+        ] }
+      ],
+      "expected": {
+        "http_status": 200,
+        "content_type": "text/event-stream",
+        "events": [
+          { "type": "assistant.state", "id": "turn-8", "data": { "state": "speaking" } },
+          { "type": "assistant.delta", "id": "turn-8", "data": { "text": "CPU 34 %." } },
+          { "type": "assistant.done", "id": "turn-8", "data": { "text": "CPU 34 %.", "kind": "deterministic" } }
+        ]
+      }
+    },
+    {
+      "id": "jarvis.error_privacy_denied",
+      "kind": "jarvis_http",
+      "request": { "method": "POST", "path": "/v1/jarvis/ask", "body": { "text": "GPU", "external": true, "requestId": "turn-9" } },
+      "e01b_exchange": [
+        { "in": { "op": "ask", "id": 1, "text": "GPU", "external": true }, "out": [
+          { "id": 1, "event": "error", "data": { "code": "privacy_denied", "message": "Anfrage nicht freigegeben." } }
+        ] }
+      ],
+      "expected": {
+        "http_status": 200,
+        "content_type": "text/event-stream",
+        "events": [
+          { "type": "assistant.error", "id": "turn-9", "data": { "code": "privacy_denied", "retryable": false } }
+        ]
+      }
+    },
+    {
+      "id": "jarvis.telemetry",
+      "kind": "jarvis_http",
+      "request": { "method": "GET", "path": "/v1/jarvis/telemetry" },
+      "e01b_exchange": [
+        { "in": { "op": "telemetry", "id": 1 }, "out": [
+          { "id": 1, "event": "done", "data": { "source": { "source": "Ferrum Core", "trust": "J04SIG2", "profile": "normal", "checkedMs": 1797176216863, "cached": false, "readUs": 1642 }, "values": { "cpu": { "state": "fresh", "value": 12.5, "unit": "%", "ageMs": 605 }, "gpu": { "state": "fresh", "value": 46, "unit": "%", "ageMs": 809 }, "cpuTemp": { "state": "missing" }, "gpuTemp": { "state": "fresh", "value": 44, "unit": "C", "ageMs": 809 }, "vram": { "state": "fresh", "value": 1986064384, "unit": "B", "ageMs": 809 }, "vramTotal": { "state": "fresh", "value": 10737418240, "unit": "B", "ageMs": 809 }, "ram": { "state": "fresh", "value": 10905247744, "unit": "B", "ageMs": 605 }, "ramTotal": { "state": "fresh", "value": 34140184576, "unit": "B", "ageMs": 605 }, "gpuPower": { "state": "fresh", "value": 43.481, "unit": "W", "ageMs": 809 }, "gpuClock": { "state": "fresh", "value": 675, "unit": "MHz", "ageMs": 809 }, "fan1": { "state": "missing" }, "fan2": { "state": "missing" }, "fan3": { "state": "missing" }, "fan4": { "state": "missing" }, "nvme": { "state": "missing" }, "gaming": { "state": "missing" } } } }
+        ] }
+      ],
+      "expected": {
+        "type": "telemetry.snapshot",
+        "source": "evolution-gateway",
+        "data": {
+          "schema": "ferrum.telemetry.snapshot.v1",
+          "source": "ferrum-core",
+          "trust": "j04sig2-signed",
+          "live": true,
+          "observedAt": 1797176216863,
+          "staleAfterMs": 5000,
+          "values": { "cpuLoadPct": 12.5, "gpuLoadPct": 46, "gpuTempC": 44, "ramUsedGb": 10.156 },
+          "availability": { "fresh": 9, "missing": 7, "stale": 0, "invalid": 0 },
+          "readings": { "cpuTemp": { "state": "missing" }, "fan1": { "state": "missing" }, "nvme": { "state": "missing" }, "gpu": { "state": "fresh", "unit": "%" } },
+          "detail": { "profile": "normal" }
+        }
+      }
+    },
+    {
+      "id": "jarvis.telemetry_stale_and_invalid",
+      "kind": "telemetry",
+      "value": {
+        "schema": "ferrum.telemetry.snapshot.v1",
+        "source": "ferrum-core",
+        "trust": "j04sig2-signed",
+        "live": true,
+        "seq": 0,
+        "observedAt": 1797176216863,
+        "staleAfterMs": 12000,
+        "values": { "gpuLoadPct": 20 },
+        "availability": { "fresh": 1, "stale": 1, "missing": 13, "invalid": 1, "total": 16 },
+        "readings": { "cpu": { "state": "stale", "ageMs": 900 }, "cpuTemp": { "state": "invalid" } }
+      },
+      "valid": true
+    },
+    {
+      "id": "telemetry.demo_not_live",
+      "kind": "telemetry",
+      "value": {
+        "schema": "ferrum.telemetry.snapshot.v1",
+        "source": "ferrum-core-demo",
+        "trust": "demo-synthetic",
+        "live": false,
+        "seq": 12,
+        "observedAt": 1797176216863,
+        "staleAfterMs": 5000,
+        "values": { "cpuLoadPct": 34, "gpuLoadPct": 27, "cpuTempC": 54, "gpuTempC": 46 }
+      },
+      "valid": true
+    },
+    {
+      "id": "telemetry.demo_claims_live_rejected",
+      "kind": "telemetry",
+      "value": {
+        "schema": "ferrum.telemetry.snapshot.v1",
+        "source": "ferrum-core-demo",
+        "trust": "demo-synthetic",
+        "live": true,
+        "seq": 12,
+        "observedAt": 1797176216863,
+        "staleAfterMs": 5000,
+        "values": { "cpuLoadPct": 34 }
+      },
+      "valid": false,
+      "expected_error": "invalid_request"
+    },
+    {
+      "id": "telemetry.live_j04sig2",
+      "kind": "telemetry",
+      "value": {
+        "schema": "ferrum.telemetry.snapshot.v1",
+        "source": "ferrum-core",
+        "trust": "j04sig2-signed",
+        "live": true,
+        "seq": 2988,
+        "observedAt": 1797176216863,
+        "ageMs": 200,
+        "staleAfterMs": 5000,
+        "values": { "cpuLoadPct": 4.3, "gpuLoadPct": 14, "gpuTempC": 44 }
+      },
+      "valid": true
+    },
+    {
+      "id": "capabilities.gateway",
+      "kind": "capabilities",
+      "expected": {
+        "type": "capabilities",
+        "data": { "component": "evolution-gateway", "contract": "ferrum.integration.v1" }
+      }
+    }
+  ]
+}

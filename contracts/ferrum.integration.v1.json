@@ -1,0 +1,328 @@
+{
+  "proto": "ferrum.integration.v1",
+  "contract_version": "1.0.0",
+  "status": "stable-draft",
+  "date": "2026-12-16",
+  "owner": "FERRUM LABS · E01-A",
+  "summary": "Integrationsvertrag für Evolution UI, Evolution Gateway, JARVIS, System Bridge und weitere Darstellungsflächen.",
+  "transport": {
+    "http": {
+      "bind": "127.0.0.1",
+      "auth": "Authorization: Bearer <FERRUM_GATEWAY_TOKEN>",
+      "methods": ["GET", "POST"],
+      "content_types": ["application/json", "text/event-stream"],
+      "sse": {
+        "frame": "data: <envelope-json>\\n\\n",
+        "heartbeat": "optional comment line (: keepalive) every 15 s",
+        "terminator": ["assistant.done", "assistant.error"]
+      }
+    },
+    "jarvis_stdio": {
+      "protocol": "e01b-stdio/1",
+      "encoding": "JSON Lines (UTF-8, LF)",
+      "max_line_bytes": 4096,
+      "one_request_at_a_time": true,
+      "requests": {
+        "hello": { "fields": ["op", "id"] },
+        "status": { "fields": ["op", "id"] },
+        "capabilities": { "fields": ["op", "id"] },
+        "telemetry": { "fields": ["op", "id"] },
+        "mode": { "fields": ["op", "id", "mode"] },
+        "ask": { "fields": ["op", "id", "text"], "optional": ["external"] },
+        "cancel": { "fields": ["op", "id", "target"] }
+      },
+      "events": {
+        "start": { "data": ["kind", "model?", "contextBytes?", "provider?", "warm?", "historyPairs?"] },
+        "delta": { "data": ["text"] },
+        "done": { "data": ["kind?", "mode?", "source?", "trusted?", "registry?", "stream?", "cancel?", "modes?", "fccOptIn?", "provider?", "model?", "phase?", "personalReady?", "memoryEdits?", "retained?"] },
+        "error": { "data": ["code", "message"] }
+      },
+      "modes": ["ECO", "LOCAL", "GAMING", "OFFLINE", "ONLINE", "HYBRID"]
+    }
+  },
+  "envelope": {
+    "required": ["proto", "type", "id", "ts", "source", "data"],
+    "fields": {
+      "proto": { "type": "string", "const": "ferrum.integration.v1" },
+      "type": { "type": "string", "enum_ref": "message_types" },
+      "id": { "type": "string", "max_length": 64, "meaning": "Turn- oder Nachrichtenkennung; Gateway spiegelt requestId oder erzeugt eine Kennung." },
+      "ts": { "type": "integer", "meaning": "Unix-Zeit in Millisekunden (UTC), Erzeugungszeit der Nachricht." },
+      "source": { "type": "string", "enum_ref": "components" },
+      "data": { "type": "object" }
+    }
+  },
+  "message_types": {
+    "assistant.state": {
+      "direction": "gateway->ui",
+      "data": {
+        "state": { "type": "string", "enum_ref": "assistant_states" },
+        "detail": { "type": "string", "optional": true },
+        "phase": { "type": "string", "optional": true },
+        "turn": { "type": "integer", "optional": true },
+        "provider": { "type": "string", "optional": true },
+        "model": { "type": "string", "optional": true },
+        "warm": { "type": "boolean", "optional": true },
+        "historyPairs": { "type": "integer", "optional": true }
+      }
+    },
+    "assistant.delta": {
+      "direction": "gateway->ui",
+      "data": { "text": { "type": "string" } }
+    },
+    "assistant.done": {
+      "direction": "gateway->ui",
+      "data": {
+        "text": { "type": "string", "optional": true },
+        "kind": { "type": "string", "optional": true },
+        "trusted": { "type": "boolean", "optional": true },
+        "source": { "type": "string", "optional": true },
+        "provider": { "type": "string", "optional": true },
+        "model": { "type": "string", "optional": true },
+        "measurement": { "type": "object", "optional": true },
+        "focus": { "type": "string", "optional": true },
+        "mode": { "type": "string", "optional": true }
+      }
+    },
+    "assistant.error": {
+      "direction": "gateway->ui",
+      "data": { "code": { "type": "string", "enum_ref": "errors" }, "message": { "type": "string" }, "retryable": { "type": "boolean" } }
+    },
+    "capabilities": {
+      "direction": "gateway->ui",
+      "data": {
+        "component": { "type": "string" },
+        "contract": { "type": "string" },
+        "capabilities": { "type": "array", "items": "string" },
+        "components": { "type": "array", "optional": true, "items": "component-status" }
+      }
+    },
+    "component.status": {
+      "direction": "gateway->ui",
+      "data": {
+        "component": { "type": "string", "enum_ref": "components" },
+        "connection": { "type": "string", "enum_ref": "connection_states" },
+        "configured": { "type": "boolean", "optional": true },
+        "protocol": { "type": "string", "optional": true },
+        "detail": { "type": "string", "optional": true },
+        "fields": { "type": "object", "optional": true }
+      }
+    },
+    "telemetry.snapshot": {
+      "direction": "gateway->ui",
+      "data": {
+        "schema": { "type": "string", "const": "ferrum.telemetry.snapshot.v1" },
+        "source": { "type": "string" },
+        "trust": { "type": "string", "enum": ["demo-synthetic", "jarvis-awareness", "j04sig2-signed"] },
+        "live": { "type": "boolean" },
+        "seq": { "type": "integer" },
+        "observedAt": { "type": "integer" },
+        "ageMs": { "type": "integer", "optional": true },
+        "staleAfterMs": { "type": "integer" },
+        "values": { "type": "object", "fields_ref": "telemetry.fields", "note": "Nur frische, numerische Werte; fehlende/veraltete/ungültige Felder fehlen hier." },
+        "availability": { "type": "object", "optional": true, "fields": { "fresh": "integer", "stale": "integer", "missing": "integer", "invalid": "integer", "total": "integer" } },
+        "readings": { "type": "object", "optional": true, "note": "Alle Rohfelder (z. B. 16 J04SIG2-Felder) mit state fresh|stale|missing|invalid sowie value/unit/ageMs. Fehlende Werte haben kein value." },
+        "detail": { "type": "object", "optional": true, "note": "Originalquelle und Profil, z. B. source/trust/profile/checkedMs/cached/readUs." }
+      }
+    },
+    "diagnostics": {
+      "direction": "gateway->ui",
+      "data": {
+        "component": { "type": "string" },
+        "contract": { "type": "string" },
+        "release": { "type": "string", "optional": true },
+        "uptimeMs": { "type": "integer" },
+        "gateway": { "type": "object" },
+        "jarvis": { "type": "object" },
+        "telemetry": { "type": "object" }
+      }
+    },
+    "error": {
+      "direction": "gateway->ui",
+      "data": { "code": { "type": "string", "enum_ref": "errors" }, "message": { "type": "string" }, "retryable": { "type": "boolean" } }
+    }
+  },
+  "assistant_states": ["idle", "listening", "thinking", "tool", "speaking", "approval", "success", "error", "offline"],
+  "state_labels": {
+    "idle": "Leerlauf / Bereit",
+    "listening": "Hört zu",
+    "thinking": "Denkt nach",
+    "tool": "Werkzeug",
+    "speaking": "Antwortet",
+    "approval": "Freigabe erforderlich",
+    "success": "Erfolg",
+    "error": "Fehler",
+    "offline": "Offline"
+  },
+  "connection_states": ["connecting", "connected", "degraded", "disconnected", "demo", "offline"],
+  "components": {
+    "ferrum-core": "Systemwahrnehmung, Telemetrie, Hardwareprofil",
+    "ferrum-jarvis": "Intelligenz, Kontext, Gedächtnis, Entscheidungen, Freigaben",
+    "evolution-gateway": "Provider-Kommunikation, Modellrouting, JARVIS-Adapter, Audit",
+    "evolution-ui": "Interaktion, Visualisierung, Diagnose",
+    "system-bridge": "Telemetrie- und Ereignisbrücke zwischen Core und UI/JARVIS (E01-B)",
+    "j04-wallpaper": "Signierte Telemetrie-Darstellung (J04SIG2)",
+    "nexus": "Eingebettetes Anzeige-Terminal (ESP32-P4)",
+    "airflow-control": "Kühlungsprofile (später über System Bridge)",
+    "free-claude-code": "Externer Coding-Proxy / Online-Provider (AGPL, getrennt, Opt-in)"
+  },
+  "capabilities": {
+    "evolution-gateway": [
+      "chat.completions", "chat.streaming", "models.list", "approvals", "usage", "audit",
+      "contract.v1", "diagnostics", "capabilities", "jarvis.adapter"
+    ],
+    "evolution-ui": [
+      "concepts.a", "concepts.b", "concepts.c", "streaming", "selftest",
+      "diagnostics", "capabilities", "connection.management", "telemetry.demo",
+      "telemetry.live.prepared", "voice.browser", "voice.engine.prepared",
+      "renderer.adaptive", "renderer.gaming", "renderer.visibility-pause"
+    ],
+    "ferrum-jarvis": [
+      "jarvis.awareness", "jarvis.deterministic", "jarvis.local-chat", "jarvis.stream",
+      "jarvis.cancel", "jarvis.modes", "jarvis.telemetry"
+    ],
+    "system-bridge": ["telemetry.j04sig2", "events", "actions.prepared"]
+  },
+  "telemetry": {
+    "schema": "ferrum.telemetry.snapshot.v1",
+    "j04sig2": {
+      "envelope_version": 2,
+      "alg": "ES256",
+      "ttl_ms": 5000,
+      "clock_skew_ms": 500,
+      "max_age_ms": { "host": 2000, "gpu": 3000, "eco": 12000 },
+      "seq": "monoton steigend je Quelle",
+      "note": "J04SIG2 bleibt das signierte Wire-Format für J04/Wallpaper und System Bridge. Die UI erhält daraus abgeleitete, unveränderte Werte mit trust=j04sig2-signed."
+    },
+    "fields": {
+      "cpuLoadPct": "number 0..100",
+      "gpuLoadPct": "number 0..100",
+      "vramUsedGb": "number >= 0",
+      "vramTotalGb": "number > 0",
+      "vramLoadPct": "number 0..100",
+      "ramUsedGb": "number >= 0",
+      "ramTotalGb": "number > 0",
+      "ramLoadPct": "number 0..100",
+      "cpuTempC": "number",
+      "gpuTempC": "number",
+      "gpuPowerW": "number >= 0",
+      "gpuClockMhz": "number >= 0",
+      "airflowMode": "string",
+      "airflowRpm": "number",
+      "airflowLoadPct": "number 0..100",
+      "airflowTempC": "number",
+      "gamingState": "string",
+      "fpsCap": "number",
+      "securityState": "string",
+      "wallpaperState": "string",
+      "naveeState": "string",
+      "embeddedState": "string"
+    },
+    "jarvis_awareness": {
+      "protocol": "e01b-stdio/1",
+      "raw_fields": ["cpu", "gpu", "cpuTemp", "gpuTemp", "vram", "vramTotal", "ram", "ramTotal", "gpuPower", "gpuClock", "fan1", "fan2", "fan3", "fan4", "nvme", "gaming"],
+      "canonical_map": { "cpu": "cpuLoadPct", "gpu": "gpuLoadPct", "cpuTemp": "cpuTempC", "gpuTemp": "gpuTempC", "vram": "vramUsedGb", "vramTotal": "vramTotalGb", "ram": "ramUsedGb", "ramTotal": "ramTotalGb", "gpuPower": "gpuPowerW", "gpuClock": "gpuClockMhz" },
+      "scales": { "vram": "bytes / 2^30 -> GiB", "vramTotal": "bytes / 2^30 -> GiB", "ram": "bytes / 2^30 -> GiB", "ramTotal": "bytes / 2^30 -> GiB" },
+      "states": {
+        "fresh": "value, unit, ageMs; geht in values ein, wenn ein kanonisches Feld zugeordnet ist",
+        "stale": "nur ageMs und state; niemals in values",
+        "missing": "kein value; die UI zeigt 'nicht verfügbar'",
+        "invalid": "kein value; die UI zeigt 'ungültig'"
+      },
+      "snapshot": "source=ferrum-core, trust=j04sig2-signed; live=true nur, wenn mindestens ein frischer J04SIG2-Wert vorliegt; readings enthält alle Rohfelder mit state; availability zählt fresh/stale/missing/invalid; staleAfterMs=5000 (normal) bzw. 12000 (eco); observedAt=checkedMs.",
+      "note": "E01-B liefert Momentaufnahmen. /v1/jarvis/telemetry wird nur explizit abgerufen; ein JARVIS-Fehler löscht die Live-Anzeige."
+    },
+    "rules": [
+      "Demo-Daten tragen immer trust=demo-synthetic, live=false und die Quellenkennung ferrum-core-demo; die UI darf sie niemals als live darstellen.",
+      "JARVIS-Awareness trägt trust=j04sig2-signed, source=ferrum-core; nicht frische Felder werden nie als Zahl in values übernommen und in der UI als 'nicht verfügbar' (missing), 'veraltet' (stale) oder 'ungültig' (invalid) gezeigt.",
+      "Live-Daten tragen trust=j04sig2-signed oder jarvis-awareness, live=true und ein Alter innerhalb der J04SIG2-Grenzen.",
+      "Der Client schreibt das Alter lokal fort (empfangszeit + ageMs) und markiert staleness bei Überschreitung von staleAfterMs.",
+      "Unbekannte Schema-Versionen oder falsche proto-Werte werden abgelehnt (contract_unsupported)."
+    ]
+  },
+  "errors": {
+    "invalid_api_key": { "http": 401, "retryable": false, "component": "evolution-gateway" },
+    "invalid_request": { "http": 400, "retryable": false, "component": "evolution-gateway" },
+    "invalid_json": { "http": 400, "retryable": false, "component": "evolution-gateway" },
+    "not_found": { "http": 404, "retryable": false, "component": "evolution-gateway" },
+    "request_too_large": { "http": 413, "retryable": false, "component": "evolution-gateway" },
+    "daily_limit_exceeded": { "http": 429, "retryable": true, "component": "evolution-gateway" },
+    "all_providers_failed": { "http": 502, "retryable": true, "component": "evolution-gateway" },
+    "no_provider_available": { "http": 503, "retryable": true, "component": "evolution-gateway" },
+    "request_budget_exceeded": { "http": 504, "retryable": true, "component": "evolution-gateway" },
+    "jarvis_unavailable": { "http": 503, "retryable": true, "component": "ferrum-jarvis" },
+    "jarvis_busy": { "http": 409, "retryable": true, "component": "ferrum-jarvis" },
+    "jarvis_error": { "http": 502, "retryable": true, "component": "ferrum-jarvis" },
+    "jarvis_timeout": { "http": 504, "retryable": true, "component": "ferrum-jarvis" },
+    "jarvis_denied": { "http": 403, "retryable": false, "component": "ferrum-jarvis" },
+    "privacy_denied": { "http": 403, "retryable": false, "component": "ferrum-jarvis" },
+    "mode_blocked": { "http": 409, "retryable": false, "component": "ferrum-jarvis" },
+    "telemetry_stale": { "http": 503, "retryable": true, "component": "ferrum-core" },
+    "telemetry_unavailable": { "http": 503, "retryable": true, "component": "ferrum-core" },
+    "model_unavailable": { "http": 503, "retryable": true, "component": "ferrum-jarvis" },
+    "cancelled": { "http": 499, "retryable": false, "component": "ferrum-jarvis" },
+    "timeout": { "http": 504, "retryable": true, "component": "evolution-gateway" },
+    "contract_unsupported": { "http": 426, "retryable": false, "component": "evolution-gateway" },
+    "offline": { "http": 503, "retryable": true, "component": "evolution-ui" }
+  },
+  "jarvis_adapter": {
+    "routes": {
+      "status": { "method": "GET", "path": "/v1/jarvis/status", "response_type": "component.status" },
+      "capabilities": { "method": "GET", "path": "/v1/jarvis/capabilities", "response_type": "capabilities" },
+      "telemetry": { "method": "GET", "path": "/v1/jarvis/telemetry", "response_type": "telemetry.snapshot" },
+      "mode": { "method": "POST", "path": "/v1/jarvis/mode", "body": ["mode"], "response_type": "component.status" },
+      "cancel": { "method": "POST", "path": "/v1/jarvis/cancel", "body": ["target"], "response_type": "component.status" },
+      "ask": { "method": "POST", "path": "/v1/jarvis/ask", "body": ["text"], "optional_body": ["external", "stream", "requestId"], "stream_response_types": ["assistant.state", "assistant.delta", "assistant.done", "assistant.error"] }
+    },
+    "mapping": {
+      "hello|status": "component.status (data.component=ferrum-jarvis, connection=connected, fields=jarvis status)",
+      "capabilities": "capabilities (data.component=ferrum-jarvis)",
+      "telemetry": "telemetry.snapshot (source=ferrum-core, trust=j04sig2-signed, live=true bei frischen J04SIG2-Werten; values=kanonische frische Werte, readings=Rohfelder mit state, availability=Zähler)",
+      "mode": "component.status",
+      "cancel": "component.status",
+      "ask.start": "assistant.state state=thinking",
+      "ask.first_delta": "assistant.state state=speaking, then assistant.delta",
+      "ask.delta": "assistant.delta",
+      "ask.done": "assistant.done (text=akkumuliert, kind/trusted/source/mode aus JARVIS-done)",
+      "ask.error": "assistant.error (Code-Mapping siehe errors.jarvis_code_map)"
+    },
+    "jarvis_code_map": {
+      "busy": "jarvis_busy",
+      "denied": "jarvis_denied",
+      "privacy_denied": "privacy_denied",
+      "mode_blocked": "mode_blocked",
+      "expired": "telemetry_stale",
+      "stale_seq": "telemetry_stale",
+      "unavailable": "telemetry_unavailable",
+      "bridge_unavailable": "jarvis_unavailable",
+      "export_disabled": "telemetry_unavailable",
+      "bad_binding": "telemetry_unavailable",
+      "untrusted_key": "telemetry_unavailable",
+      "pairing_changed": "telemetry_unavailable",
+      "invalid_signature": "telemetry_unavailable",
+      "clock_fault": "telemetry_unavailable",
+      "model_unavailable": "model_unavailable",
+      "fcc_unavailable": "model_unavailable",
+      "timeout": "jarvis_timeout",
+      "bad_request": "invalid_request",
+      "bad_input": "invalid_request",
+      "bad_id": "invalid_request",
+      "bad_mode": "invalid_request",
+      "not_active": "invalid_request",
+      "bad_options": "jarvis_error",
+      "worker_error": "jarvis_error",
+      "incomplete": "jarvis_error",
+      "bad_output": "jarvis_error",
+      "fcc": "jarvis_error",
+      "cancelled": "cancelled"
+    }
+  },
+  "cancel_and_reconnect": {
+    "cancel": "Client sendet POST /v1/jarvis/cancel {target: <ask-id>} oder bricht den SSE-Stream per AbortSignal ab.",
+    "reconnect": "Health-Polling mit Backoff: 1 s, 2 s, 4 s, maximal 15 s; Reset nach Erfolg. Bei document.hidden pausiert das Polling und läuft beim Sichtbarwerden sofort einmal.",
+    "heartbeat": "GET /health mit Bearer-Token; HTTP 200 = verbunden."
+  },
+  "versioning": {
+    "rule": "Der proto-Wert trägt die Major-Version. Unbekannte Major-Versionen werden mit contract_unsupported (HTTP 426) abgelehnt. Neue optionale Felder und neue message_types sind innerhalb v1 erlaubt; Empfänger ignorieren unbekannte Felder. Breaking Changes erzeugen ferrum.integration.v2.",
+    "negotiation": "GET /v1/capabilities liefert contract, capabilities und components; der Client wählt nur unterstützte Fähigkeiten."
+  }
+}

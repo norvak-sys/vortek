@@ -1,0 +1,155 @@
+# FERRUM Voice Engine V04 – Beispielkonfiguration „Human Voice Evolution“
+# Pfade relativ zu dieser Datei; Modellordner liegen ausserhalb des Repos.
+# V01/V02-Modelle: ~/.ferrum/models/v01 (FERRUM_MODELS_DIR).
+# V03-Modelle (Wake Word, Voice-ID): ~/.ferrum/models/v03 (neben V01).
+# V04-Modelle (Piper-Profile, Canora German, Qwen3-TTS): ~/.ferrum/models/v04.
+# Werte, die Nutzer in der UI ändern, werden in voice-settings.json neben dieser
+# Datei gespeichert und beim Start auf diese Konfiguration angewendet.
+
+[server]
+bind = "127.0.0.1:8788"
+token_env = "FERRUM_VOICE_TOKEN"
+allowed_origins = ["http://127.0.0.1:3000", "http://localhost:3000"]
+
+[audio]
+# Leer = Standardgeraet. Namen muessen nicht exakt sein (Teilstring, Gross/Klein egal).
+# Beispiel INZONE H3: input_device = "Mikrofon (INZONE H3)", output_device = "Lautsprecher (INZONE H3)".
+input_device = ""
+output_device = ""
+sample_rate = 16000
+frame_ms = 30
+
+[vad]
+provider = "energy"
+threshold_db = -42.0
+noise_margin_db = 9.0
+speech_start_ms = 90
+# V03: laengere natuerliche Sprechpausen (750 ms) mit kurzer Denkpause (350 ms).
+speech_end_ms = 750
+pause_ms = 350
+max_speech_ms = 15000
+# Barge-in: ab 180 ms neuer Sprache wird die laufende Antwort unterbrochen.
+barge_in_min_ms = 180
+# V06B-HF04: kurze Luecken im Barge-in-Evidenzfenster, rollierendes Fenster
+# und verkuerzter Endpunkt fuer den kurzen Unterbrechungsbefehl.
+barge_gap_ms = 150
+barge_window_ms = 350
+barge_endpoint_ms = 600
+# V04C: spektraler Rausch-Gate (Sprachband + Flatness) gegen gleichmaessige Stoergeraeusche.
+noise_gate = true
+# V04C: adaptive Endpunktierung nach Denkpausen (750 ms + 500 ms, max. 2000 ms).
+adaptive_endpoint = true
+end_extension_ms = 500
+max_end_ms = 2000
+
+[stt]
+provider = "local-worker" # mock | local-worker
+python = "python"          # wird durch FERRUM_VOICE_PYTHON ueberschrieben, falls gesetzt
+worker_script = "../sidecars/local_voice.py"
+model_dir = ""             # leer = <models_root>/stt-de
+threads = 4
+
+[tts]
+provider = "local-worker" # mock | local-worker
+python = "python"
+worker_script = "../sidecars/local_voice.py"
+model_dir = ""             # leer = <models_root>/tts-de
+threads = 4
+# V05B-HF04: Standardstimme ist Kokoro Victoria (CPU/ONNX, direkte IPA);
+# Pocket Juergen bleibt die maennliche Alternative, Piper der schnelle Fallback.
+speed = 1.0
+# speaker_id = 0
+min_chunk_chars = 12
+max_chunk_chars = 220
+# V04B: TTS-Engine "auto" | "piper" | "canora" | "qwen3" (Piper bleibt Fallback).
+engine = "auto"
+# V05B-HF04: Stimmprofil "auto" | kokoro_victoria | pocket_juergen | pocket_bill | pocket_anna |
+# thorsten | kerstin | thorsten_fun | lena | jonas | qwen_ryan | qwen_aiden.
+voice_profile = "kokoro_victoria"
+# V04B: deterministische Prosodie (Tempo, Pausen, Stil, Emotion/Instruction).
+prosody_enabled = true
+base_sentence_pause_ms = 130
+# 0 = Profil-Standard (Qualitaet 110, Balanced 64, Gaming 56, Eco 64 Zeichen).
+first_chunk_max_chars = 0
+
+[brain]
+provider = "jarvis"        # mock | jarvis | gateway
+gateway_url = "http://127.0.0.1:8787"
+token_env = "FERRUM_GATEWAY_TOKEN"
+model = "ferrum-mock-1"
+timeout_ms = 60000
+# system_prompt nur fuer provider = "gateway" relevant (Standard im Code).
+
+[voice]
+language = "de"
+# V03-Standard fuer die persoenliche Abnahme: freihaendig + Wake Word.
+hands_free = true
+wake_word = true
+wake_phrases = ["hey jarvis", "jarvis", "hey ferrum", "ferrum"]
+barge_in = true
+barge_in_vad = true
+interrupted_hold_ms = 600
+min_ptt_ms = 120
+max_turn_audio_ms = 30000
+# Gespraechsfenster nach Antwort/Wake: 10 s Folgefrage ohne neues Aktivierungswort.
+wake_followup_ms = 10000
+pre_roll_ms = 240
+barge_guard_ms = 350
+# Echo-Schutz: "auto" | "headset" | "speaker" | "off".
+# "auto" leitet den Modus aus dem Ausgabegeraetenamen ab (Headset/Kopfhoerer vs. Lautsprecher).
+echo_mode = "auto"
+# Mindest-Mikrofonpegel (dBFS) waehrend SPEAKING fuer Barge-in-Kandidaten.
+echo_guard_db = -30.0
+# Ausgabelautstaerke 0.0..2.0 (Gain auf TTS-Wiedergabe).
+volume = 1.0
+# V04C: Nachhall-Sperre nach eigener Sprachausgabe (nur Live-Mikrofon).
+post_speech_guard_ms = 400
+# V04C: Echo-Daempfung in dB; < 0 = automatisch (Headset 35, Lautsprecher 12, off 0).
+# Gilt nur als Legacy-Fallback, wenn AEC3 deaktiviert ist oder keine Wiedergabe-Referenz aktiv ist.
+echo_attenuation_db = -1.0
+# V05B-HF02: Referenzbasierte Echo-Unterdrueckung (WebRTC AEC3, reines Rust).
+echo_cancellation = true
+# V05B-HF02: Optionaler Halbduplex-Fallback (blockiert Barge-in waehrend TTS; Stopp/PTT bleibt moeglich).
+echo_half_duplex = false
+# V05B-HF02: Near-End-Residual muss mindestens Referenz + Marge (dB) erreichen, Standard 0 dB.
+echo_residual_margin_db = 0.0
+# V04C: kurze gesprochene Abschlussphrasen beenden das Gespraechsfenster.
+conversation_end_phrases = ["danke", "danke schön", "danke schoen", "das war's", "das wars", "das war alles", "das reicht", "ende"]
+
+[wake]
+# "hybrid" = openWakeWord (hey_jarvis_v0.1) + lokales STT-Gate als Fallback
+# "openwakeword" = nur openWakeWord, "stt" = nur STT-Textgate
+engine = "hybrid"
+# 0.0..1.0; hoeher = empfindlicher (Schwelle = 0.65 - 0.45 * sensitivity).
+sensitivity = 0.55
+# > 0 ueberschreibt die Sensitivity-Schwelle direkt (0 = aus).
+threshold = 0.0
+python = ""                # leer = STT-Python (FERRUM_VOICE_PYTHON)
+worker_script = "../sidecars/wake_worker.py"
+model_dir = ""             # leer = <models>/v03/wake
+
+[voice_id]
+# Optionaler Prototyp (standardmaessig aus). Nur bei Freihand/Wake aktiv, nie bei PTT.
+enabled = false
+model_path = ""            # leer = <models>/v03/voiceid/3dspeaker_speech_eres2net_sv_en_voxceleb_16k.onnx
+profile_path = ""          # leer = voice-profile.json im Konfigordner (nur Embedding, kein Audio)
+threshold = 0.5
+enroll_ms = 6000
+threads = 1
+
+[performance]
+# V04D: "quality" | "balanced" | "gaming" | "eco".
+# quality  = Qwen3-TTS auf GPU (nur mit VRAM-Schutz, sonst Canora/Piper), max. Qualitaet
+# balanced = Canora German auf CPU + Piper-Fallback, GPU bleibt frei (Standard)
+# gaming   = nur Piper auf CPU, Qwen wird entladen (minimale Last)
+# eco      = nur Piper auf CPU, Qwen wird entladen, sparsame Chunks
+profile = "balanced"
+# Qwen3-TTS wird nur genutzt, wenn mindestens so viel VRAM frei ist (E05/Spiele schuetzen).
+min_free_vram_mb = 2200
+# Prozess-Limit fuer Qwen3-TTS (Anteil des Gesamt-VRAM).
+vram_fraction = 0.45
+# Leer = ~/.ferrum/voice-venv-v04/Scripts/python.exe (bzw. FERRUM_QWEN_PYTHON).
+qwen_python = ""
+qwen_script = "../sidecars/qwen_tts_worker.py"
+# Leer = <models>/v04/qwen3-tts-0.6b.
+qwen_model_dir = ""

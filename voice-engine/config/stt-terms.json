@@ -1,0 +1,14 @@
+{
+  "comment": "Nur markante Begriffe: gleiches Konsonantengerüst plus kleiner Abstand. Echte Wörter (z.B. 'Rast') werden nicht umgeschrieben.",
+  "terms": [
+    { "term": "NVIDIA", "maxDistance": 3 },
+    { "term": "GeForce", "maxDistance": 2 },
+    { "term": "Grafikkarte", "maxDistance": 1 },
+    { "term": "JavaScript", "maxDistance": 2 },
+    { "term": "TypeScript", "maxDistance": 2 },
+    { "term": "Kubernetes", "maxDistance": 2 }
+  ],
+  "compoundTerms": ["Rust", "Python", "Linux", "Windows", "Docker", "Ollama"],
+  "compoundPrefixes": ["über", "mit", "von", "für"],
+  "seriesTerms": ["nvidia", "geforce", "rtx", "gtx", "radeon", "rx", "ryzen"]
+}

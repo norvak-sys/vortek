@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ferrum Unified Audio Lab · V06A-HF02</title>
+<style>
+:root { --bg:#101417; --panel:#182026; --line:#2b3942; --text:#e6edf2; --muted:#8fa1ad; --accent:#6fe0c2; --warn:#ffb86b; --bad:#ff6b6b; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:Segoe UI, system-ui, sans-serif; background:var(--bg); color:var(--text); }
+header { padding:14px 20px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+header h1 { font-size:16px; margin:0; letter-spacing:.04em; }
+.badge { font-size:12px; padding:3px 8px; border:1px solid var(--line); border-radius:99px; color:var(--muted); }
+main { display:grid; grid-template-columns: 1.35fr .95fr; gap:14px; padding:14px; max-width:1500px; margin:0 auto; }
+@media (max-width:1050px){ main { grid-template-columns: 1fr; } }
+.col { display:flex; flex-direction:column; gap:14px; }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
+.card h2 { margin:0 0 10px; font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); font-weight:600; }
+label { display:block; font-size:12px; color:var(--muted); margin:8px 0 4px; }
+select, textarea, input { width:100%; background:#0e1418; color:var(--text); border:1px solid var(--line); border-radius:7px; padding:8px; font:inherit; }
+textarea { min-height:110px; resize:vertical; line-height:1.45; }
+.row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.row3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+button { border:1px solid var(--line); background:#22313a; color:var(--text); border-radius:7px; padding:9px 12px; font:inherit; cursor:pointer; }
+button.primary { background:var(--accent); color:#06201a; border-color:var(--accent); font-weight:700; }
+button.danger { background:#3b1f22; border-color:#6b3036; color:#ffb3b3; }
+button:disabled { opacity:.45; cursor:default; }
+.btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.metrics { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; font-size:12px; }
+.metric { border:1px solid var(--line); border-radius:7px; padding:8px; background:#0e1418; }
+.metric b { display:block; font-size:16px; margin-top:3px; color:var(--accent); font-variant-numeric:tabular-nums; }
+pre { background:#0b1013; border:1px solid var(--line); border-radius:7px; padding:10px; font-size:11px; max-height:260px; overflow:auto; white-space:pre-wrap; }
+.log { font-size:11px; color:var(--muted); max-height:130px; overflow:auto; }
+.pill { display:inline-block; padding:2px 7px; border-radius:99px; font-size:11px; background:#0e1418; border:1px solid var(--line); margin:2px 3px 2px 0; }
+.warn { color:var(--warn); }
+.bar { height:7px; background:#0b1013; border:1px solid var(--line); border-radius:99px; overflow:hidden; margin-top:6px; }
+.bar > div { height:100%; background:linear-gradient(90deg,var(--accent),var(--warn)); width:0%; }
+audio { width:100%; margin-top:8px; filter:invert(.9) hue-rotate(160deg); }
+small { color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>FERRUM · UNIFIED AUDIO LAB</h1>
+  <span class="badge">V06A-HF02 · audio.cpp 0.9.8</span>
+  <span class="badge" id="profileBadge">Profil: …</span>
+  <span class="badge" id="gpuBadge">GPU: …</span>
+  <span class="badge" id="epochBadge">Epoche: …</span>
+</header>
+<main>
+  <div class="col">
+    <section class="card">
+      <h2>TTS / Streaming / Voice Cloning</h2>
+      <div class="row">
+        <div>
+          <label for="profile">Voice-Profil</label>
+          <select id="profile"></select>
+        </div>
+        <div>
+          <label for="betrieb">Betriebsprofil</label>
+          <select id="betrieb">
+            <option value="eco">ECO · CPU-Fallback</option>
+            <option value="balanced" selected>BALANCED · CUDA + Fallback</option>
+            <option value="quality">QUALITY · CUDA, länger/größer</option>
+            <option value="gaming">GAMING · keine GPU-Audiomodelle</option>
+          </select>
+        </div>
+      </div>
+      <label for="text">Text</label>
+      <textarea id="text">Guten Morgen, Robin. Alle Systeme sind online. Dein Computer arbeitet einwandfrei. Die RTX 3080 liegt bei 54 Grad Celsius. Das Backup wurde erfolgreich abgeschlossen und sämtliche Updates sind installiert.</textarea>
+      <div class="btns">
+        <button class="primary" id="send">Streaming senden</button>
+        <button class="danger" id="stop" disabled>Sofort stoppen</button>
+        <button id="bargein">Barge-in-Test (400 ms)</button>
+        <button id="unload">Modelle entladen</button>
+      </div>
+      <audio id="player" controls></audio>
+      <div class="log" id="ttsEvents"></div>
+    </section>
+    <section class="card">
+      <h2>STT / VAD Test</h2>
+      <label for="wav">Lokale WAV-Datei (nur erlaubte Runtime-Pfade)</label>
+      <input id="wav" value="C:/Users/USERNAME/.ferrum/v06a_hf01/reference/own_voice_ref15.wav">
+      <div class="btns">
+        <button id="stt">STT (Parakeet)</button>
+        <button id="vad">VAD (Silero)</button>
+        <button id="wake">Wake Word (microWakeWord)</button>
+      </div>
+      <pre id="sttOut">Noch kein Test.</pre>
+    </section>
+  </div>
+  <div class="col">
+    <section class="card">
+      <h2>Ressourcen (real)</h2>
+      <div class="metrics">
+        <div class="metric">GPU belegt<b id="gpuUsed">–</b></div>
+        <div class="metric">GPU frei<b id="gpuFree">–</b></div>
+        <div class="metric">GPU-Auslastung<b id="gpuUtil">–</b></div>
+        <div class="metric">Audio-VRAM-Budget<b id="vramBudget">–</b></div>
+        <div class="metric">Aktive Utterances<b id="activeCount">0</b></div>
+        <div class="metric">TTFA (letzte)<b id="ttfa">–</b></div>
+      </div>
+      <div style="margin-top:10px;font-size:12px" id="leases"></div>
+      <div style="margin-top:8px" id="servers"></div>
+    </section>
+    <section class="card">
+      <h2>Betriebssystem / Server</h2>
+      <pre id="stateOut">Lade Status…</pre>
+      <div class="btns">
+        <button id="refresh">Status aktualisieren</button>
+        <button id="exportBtn">Testergebnis exportieren</button>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+let state = null, currentUtt = null, audioCtx = null, stopQueue = false;
+const $ = (id) => document.getElementById(id);
+function fmt(v, unit='') { return (v === null || v === undefined) ? '–' : (Math.round(v*10)/10) + unit; }
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  return await r.json();
+}
+async function refresh() {
+  state = await api('/api/state');
+  const p = $('profile');
+  if (p.options.length === 0) {
+    for (const [id, v] of Object.entries(state.voice_profiles)) {
+      const o = document.createElement('option'); o.value = id; o.textContent = v.display_name; p.appendChild(o);
+    }
+  }
+  $('betrieb').value = state.profile.name;
+  $('profileBadge').textContent = 'Profil: ' + state.profile.name.toUpperCase();
+  $('epochBadge').textContent = 'Epoche: ' + state.epoch;
+  const g = state.gpu || {};
+  if (g.available) {
+    $('gpuBadge').textContent = `GPU: ${Math.round(g.used_mb)}/${Math.round(g.total_mb)} MiB`;
+    $('gpuUsed').textContent = Math.round(g.used_mb) + ' MiB';
+    $('gpuFree').textContent = Math.round(g.free_mb) + ' MiB';
+    $('gpuUtil').textContent = Math.round(g.utilization_pct || 0) + ' %';
+  } else { $('gpuBadge').textContent = 'GPU: n/a'; }
+  $('vramBudget').textContent = state.profile.max_audio_vram_mb + ' MiB';
+  $('activeCount').textContent = state.active_utterances.length;
+  const tt = state.metrics.ttfa_recent_ms || [];
+  $('ttfa').textContent = tt.length ? Math.round(tt[tt.length-1]) + ' ms' : '–';
+  $('leases').innerHTML = Object.keys(state.leases).length
+    ? '<b>Leases:</b><br>' + Object.entries(state.leases).map(([k,v]) => `<span class="pill">${k} · uses ${v.uses} · active ${v.active}</span>`).join('')
+    : '<span class="warn">Keine geladenen Modelle vermerkt (Lazy Loading).</span>';
+  $('servers').innerHTML = Object.entries(state.servers).map(([b,s]) => `<span class="pill">${b}: ${s.running ? 'läuft PID '+s.pid : 'gestoppt'} · Port ${s.port}</span>`).join('') || '<span class="warn">Kein Worker gestartet.</span>';
+  $('stateOut').textContent = JSON.stringify({profile:state.profile.name, gpu:state.gpu, servers:state.servers, leases:state.leases, metrics:state.metrics, last_bargein:state.lab.last_bargein, last_stt:state.lab.last_stt}, null, 2);
+}
+function logEvent(txt) { const el=$('ttsEvents'); el.textContent = (new Date().toLocaleTimeString()+' · '+txt+'\n') + el.textContent.slice(0,4000); }
+async function sendStream() {
+  const text = $('text').value.trim(); if (!text) return;
+  stopQueue = false; $('send').disabled = true; $('stop').disabled = false;
+  const events = [];
+  try {
+    const resp = await fetch('/api/tts', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({profile_id:$('profile').value, input:text, stream:true})});
+    if (!resp.ok) { const j = await resp.json(); logEvent('Fehler: '+JSON.stringify(j)); return; }
+    const reader = resp.body.getReader(); const dec = new TextDecoder(); let buf = '';
+    let pcmParts = [], sampleRate = 24000;
+    while (true) {
+      const {value, done} = await reader.read(); if (done) break;
+      buf += dec.decode(value, {stream:true});
+      let idx;
+      while ((idx = buf.indexOf('\n\n')) >= 0) {
+        const frame = buf.slice(0, idx); buf = buf.slice(idx+2);
+        for (const line of frame.split('\n')) {
+          if (!line.startsWith('data:')) continue;
+          const payload = line.slice(5).trim();
+          if (payload === '[DONE]') continue;
+          let ev; try { ev = JSON.parse(payload); } catch { continue; }
+          if (ev.type === 'meta') { currentUtt = ev.utterance_id; logEvent('Meta: '+ev.model_id+' / '+ev.backend+' / '+ev.streaming_kind); continue; }
+          events.push(ev);
+          if (ev.audio_format) sampleRate = ev.audio_format.sample_rate;
+          if (ev.type === 'delta') {
+            logEvent(`Delta seq=${ev.seq} ${Math.round(ev.audio_ms)}ms audio`);
+            if (stopQueue) continue;
+            const bin = atob(ev.audio_b64); const bytes = new Uint8Array(bin.length);
+            for (let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+            pcmParts.push(bytes);
+            if (!audioCtx) audioCtx = new AudioContext();
+            const i16 = new Int16Array(bytes.buffer); const f32 = new Float32Array(i16.length);
+            for (let i=0;i<i16.length;i++) f32[i]=i16[i]/32768;
+            const bufA = audioCtx.createBuffer(1, f32.length, sampleRate); bufA.copyToChannel(f32, 0);
+            const src = audioCtx.createBufferSource(); src.buffer = bufA; src.connect(audioCtx.destination); src.start();
+          } else if (ev.type === 'cancelled') { stopQueue = true; logEvent('ABGEBROCHEN: '+JSON.stringify(ev.meta)); if (audioCtx) { audioCtx.close(); audioCtx = null; } }
+          else if (ev.type === 'done') logEvent('Fertig: '+JSON.stringify(ev.meta));
+          else if (ev.type === 'error') logEvent('FEHLER: '+JSON.stringify(ev.error));
+        }
+      }
+    }
+  } catch(e) { logEvent('Exception: '+e); }
+  finally { $('send').disabled = false; $('stop').disabled = true; refresh(); }
+}
+$('send').onclick = sendStream;
+$('stop').onclick = async () => {
+  stopQueue = true;
+  if (audioCtx) { try { await audioCtx.close(); } catch {} audioCtx = null; }
+  const r = await api('/api/cancel', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({utterance_id: currentUtt || ''})});
+  logEvent('Cancel: '+JSON.stringify(r)); refresh();
+};
+$('bargein').onclick = async () => {
+  logEvent('Barge-in-Test…');
+  const r = await api('/api/bargein', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({profile_id:$('profile').value, input:$('text').value, delay_ms:400})});
+  logEvent('Barge-in: '+JSON.stringify(r)); refresh();
+};
+$('betrieb').onchange = async (e) => {
+  const r = await api('/api/profile', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({profile:e.target.value})});
+  logEvent('Profilwechsel: '+JSON.stringify(r)); refresh();
+};
+$('unload').onclick = async () => { const r = await api('/api/unload', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'}); logEvent('Unload: '+JSON.stringify(r)); refresh(); };
+$('stt').onclick = async () => { $('sttOut').textContent='…'; const r = await api('/api/stt', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({path:$('wav').value})}); $('sttOut').textContent=JSON.stringify(r,null,2); refresh(); };
+$('vad').onclick = async () => { $('sttOut').textContent='…'; const r = await api('/api/vad', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({path:$('wav').value})}); $('sttOut').textContent=JSON.stringify(r,null,2); };
+$('wake').onclick = async () => { $('sttOut').textContent='Wake Word braucht 16 kHz mono WAV (z.B. C:/Users/USERNAME/.ferrum/v06a_hf02/ref16k.wav).'; };
+$('refresh').onclick = refresh;
+$('exportBtn').onclick = async () => { const r = await api('/api/export'); const blob = new Blob([JSON.stringify(r,null,2)], {type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='ferrum-v06a_hf02-lab-export.json'; a.click(); };
+async function loop(){ try { await refresh(); } catch(e) {} }
+refresh(); setInterval(loop, 2500);
+</script>
+</body>
+</html>

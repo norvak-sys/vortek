@@ -1,0 +1,1292 @@
+{
+  "schema": "vortek.action-registry.v1",
+  "registry_version": "0.2.1",
+  "note": "CA01: Deklarierter Action-Katalog (alle 8 RD08-Kandidaten). Nur system.read_status besitzt einen installierten Handler; alle anderen sind deklariert, aber nicht ausfuehrbar.",
+  "actions": [
+    {
+      "schema": "vortek.action.v1",
+      "document_type": "action_descriptor",
+      "action_id": "system.read_status",
+      "version": "0.1.0",
+      "display_name": "Systemstatus lesen",
+      "description": "Kompakten, allowlist-basierten Betriebszustand aus dem bestehenden Platform-State lesen. Optional autorisierte Core-Telemetrie (read-only, mit Quelle/Alter/Zustand). Keine Prozesse, keine eigenen GPU-Abfragen.",
+      "effect_class": "read_only",
+      "risk_tier": 0,
+      "approval_requirement": "none",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {},
+        "maxProperties": 0
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "checked_at_utc",
+          "data_source",
+          "snapshot",
+          "operating_state"
+        ],
+        "properties": {
+          "checked_at_utc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "data_source": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "component",
+              "state_key",
+              "schema",
+              "trust"
+            ],
+            "properties": {
+              "component": {
+                "const": "platform-runtime"
+              },
+              "state_key": {
+                "const": "operating_state"
+              },
+              "schema": {
+                "const": "evolution.platform.v1"
+              },
+              "trust": {
+                "const": "host_verified"
+              }
+            }
+          },
+          "snapshot": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "captured_at_utc",
+              "source_updated_at_utc",
+              "source_timestamp_available",
+              "age_ms",
+              "source_age_ms",
+              "state_version",
+              "stale"
+            ],
+            "properties": {
+              "captured_at_utc": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "age_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "state_version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "stale": {
+                "const": false
+              },
+              "source_updated_at_utc": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "source_timestamp_available": {
+                "type": "boolean"
+              },
+              "source_age_ms": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            }
+          },
+          "operating_state": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "power_profile",
+              "connectivity_mode",
+              "conversation_state",
+              "gaming_detected",
+              "overlays"
+            ],
+            "properties": {
+              "power_profile": {
+                "enum": [
+                  "dormant",
+                  "eco",
+                  "active",
+                  "gaming"
+                ]
+              },
+              "connectivity_mode": {
+                "enum": [
+                  "offline",
+                  "local",
+                  "hybrid",
+                  "online"
+                ]
+              },
+              "conversation_state": {
+                "enum": [
+                  "idle",
+                  "listening",
+                  "thinking",
+                  "speaking",
+                  "follow_up",
+                  "interrupted",
+                  "muted"
+                ]
+              },
+              "gaming_detected": {
+                "type": "boolean"
+              },
+              "overlays": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "diagnostic",
+                  "maintenance",
+                  "learning"
+                ],
+                "properties": {
+                  "diagnostic": {
+                    "type": "boolean"
+                  },
+                  "maintenance": {
+                    "type": "boolean"
+                  },
+                  "learning": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          },
+          "telemetry": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "schema",
+              "available",
+              "source",
+              "captured_at_utc",
+              "age_ms",
+              "stale",
+              "reason",
+              "readings",
+              "unsupported"
+            ],
+            "properties": {
+              "schema": {
+                "const": "vortek.core-telemetry.v1"
+              },
+              "available": {
+                "type": "boolean"
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "captured_at_utc": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "age_ms": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "stale": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 80
+              },
+              "readings": {
+                "type": "array",
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "metric",
+                    "label",
+                    "value",
+                    "unit",
+                    "state",
+                    "source",
+                    "captured_at_utc",
+                    "age_ms",
+                    "reason"
+                  ],
+                  "properties": {
+                    "metric": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "value": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "unit": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 16
+                    },
+                    "state": {
+                      "enum": [
+                        "available",
+                        "stale",
+                        "missing",
+                        "unsupported",
+                        "unavailable",
+                        "invalid"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "captured_at_utc": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "age_ms": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "maxLength": 80
+                    }
+                  }
+                }
+              },
+              "unsupported": {
+                "type": "array",
+                "maxItems": 8,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "metric",
+                    "label",
+                    "state",
+                    "source",
+                    "reason"
+                  ],
+                  "properties": {
+                    "metric": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "state": {
+                      "const": "unsupported"
+                    },
+                    "source": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "reason": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "permissions_required": [
+        "action.invoke.system.read_status"
+      ],
+      "data_policy": {
+        "classification": "public_technical",
+        "external_transfer_allowed": false,
+        "redaction_required": true
+      },
+      "resource_requirements": {
+        "max_runtime_ms": 1000,
+        "timeout_ms": 500,
+        "cancel_supported": false,
+        "idempotency": "idempotent",
+        "retry_policy": {
+          "max_attempts": 1,
+          "backoff_ms": 0,
+          "retry_on": []
+        },
+        "concurrency_limit": 4,
+        "resource_class": "light"
+      },
+      "execution": {
+        "adapter_component": "platform-vortek-action-adapter",
+        "adapter_protocol": "vortek.action.v1",
+        "dry_run_supported": false
+      },
+      "prerequisites": [
+        {
+          "type": "provider",
+          "ref": "evolution-platform",
+          "required": true
+        }
+      ]
+    },
+    {
+      "schema": "vortek.action.v1",
+      "document_type": "action_descriptor",
+      "action_id": "system.read_temperatures",
+      "version": "0.1.0",
+      "display_name": "Temperaturen lesen",
+      "description": "Temperaturwerte mit Einheit, Quelle, Zustand und Alter lesen; CPU nur, wenn eine Quelle existiert.",
+      "effect_class": "read_only",
+      "risk_tier": 0,
+      "approval_requirement": "none",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sensors": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "cpu",
+                "gpu"
+              ]
+            },
+            "uniqueItems": true,
+            "default": [
+              "cpu",
+              "gpu"
+            ]
+          },
+          "max_age_ms": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 12000,
+            "default": 6000
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "checked_at_utc",
+          "readings",
+          "unavailable"
+        ],
+        "properties": {
+          "checked_at_utc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "sensor",
+                "value_c",
+                "state",
+                "source"
+              ],
+              "properties": {
+                "sensor": {
+                  "enum": [
+                    "cpu.temperature",
+                    "gpu.temperature"
+                  ]
+                },
+                "value_c": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "state": {
+                  "enum": [
+                    "available",
+                    "stale",
+                    "unsupported",
+                    "unavailable"
+                  ]
+                },
+                "source": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "unavailable": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "permissions_required": [
+        "action.invoke.system.read_temperatures"
+      ],
+      "data_policy": {
+        "classification": "system_telemetry",
+        "external_transfer_allowed": false,
+        "redaction_required": true
+      },
+      "resource_requirements": {
+        "max_runtime_ms": 5000,
+        "timeout_ms": 3000,
+        "cancel_supported": false,
+        "idempotency": "idempotent",
+        "retry_policy": {
+          "max_attempts": 2,
+          "backoff_ms": 250,
+          "retry_on": [
+            "timeout",
+            "adapter_unavailable",
+            "telemetry_stale"
+          ]
+        },
+        "concurrency_limit": 4,
+        "resource_class": "light"
+      },
+      "execution": {
+        "adapter_component": "core-j04-telemetry-adapter",
+        "adapter_protocol": "J04SIG2",
+        "dry_run_supported": false
+      },
+      "prerequisites": [
+        {
+          "type": "provider",
+          "ref": "ferrum-core-j04",
+          "required": true
+        },
+        {
+          "type": "sensor",
+          "ref": "gpu.temp",
+          "required": true
+        },
+        {
+          "type": "sensor",
+          "ref": "cpu.temp",
+          "required": false
+        }
+      ]
+    },
+    {
+      "schema": "vortek.action.v1",
+      "document_type": "action_descriptor",
+      "action_id": "system.read_resources",
+      "version": "0.1.0",
+      "display_name": "Ressourcenstatus lesen",
+      "description": "CPU-, RAM-, GPU-/VRAM-Auslastung und Moduskontext aus Core und Platform lesen.",
+      "effect_class": "read_only",
+      "risk_tier": 0,
+      "approval_requirement": "none",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "include": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "cpu",
+                "memory",
+                "gpu",
+                "leases"
+              ]
+            },
+            "uniqueItems": true,
+            "default": [
+              "cpu",
+              "memory",
+              "gpu"
+            ]
+          },
+          "include_leases": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "checked_at_utc",
+          "readings"
+        ],
+        "properties": {
+          "checked_at_utc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readings": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "mode": {
+            "type": "string"
+          },
+          "budget": {
+            "type": "object"
+          },
+          "leases": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "permissions_required": [
+        "action.invoke.system.read_resources"
+      ],
+      "data_policy": {
+        "classification": "system_telemetry",
+        "external_transfer_allowed": false,
+        "redaction_required": true
+      },
+      "resource_requirements": {
+        "max_runtime_ms": 5000,
+        "timeout_ms": 3000,
+        "cancel_supported": false,
+        "idempotency": "idempotent",
+        "retry_policy": {
+          "max_attempts": 2,
+          "backoff_ms": 250,
+          "retry_on": [
+            "timeout",
+            "adapter_unavailable",
+            "telemetry_stale"
+          ]
+        },
+        "concurrency_limit": 4,
+        "resource_class": "light"
+      },
+      "execution": {
+        "adapter_component": "resource-read-adapter",
+        "adapter_protocol": "evolution.platform.v1",
+        "dry_run_supported": false
+      },
+      "prerequisites": [
+        {
+          "type": "provider",
+          "ref": "ferrum-core-j04",
+          "required": true
+        },
+        {
+          "type": "provider",
+          "ref": "evolution-platform",
+          "required": true
+        }
+      ]
+    },
+    {
+      "schema": "vortek.action.v1",
+      "document_type": "action_descriptor",
+      "action_id": "memory.read",
+      "version": "0.1.0",
+      "display_name": "Erinnerungen lesen",
+      "description": "Lokale Erinnerungen gezielt abrufen oder suchen; keine externe Uebertragung, keine Dumps.",
+      "effect_class": "read_only",
+      "risk_tier": 0,
+      "approval_requirement": "none",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "mode": {
+            "enum": [
+              "retrieve",
+              "recall"
+            ],
+            "default": "retrieve"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "default": 5
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "core",
+                "episodic",
+                "semantic"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "include_test_data": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "outcome_state",
+          "truncated"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object"
+            }
+          },
+          "outcome_state": {
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "latency_ms": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "permissions_required": [
+        "action.invoke.memory.read"
+      ],
+      "data_policy": {
+        "classification": "memory_local",
+        "external_transfer_allowed": false,
+        "redaction_required": true
+      },
+      "resource_requirements": {
+        "max_runtime_ms": 10000,
+        "timeout_ms": 5000,
+        "cancel_supported": false,
+        "idempotency": "idempotent",
+        "retry_policy": {
+          "max_attempts": 2,
+          "backoff_ms": 250,
+          "retry_on": [
+            "timeout",
+            "adapter_unavailable",
+            "rate_limited"
+          ]
+        },
+        "concurrency_limit": 4,
+        "resource_class": "light"
+      },
+      "execution": {
+        "adapter_component": "memory-read-adapter",
+        "adapter_protocol": "evolution.memory.v1",
+        "dry_run_supported": false
+      },
+      "prerequisites": [
+        {
+          "type": "provider",
+          "ref": "evolution-memory",
+          "required": true
+        },
+        {
+          "type": "contract",
+          "ref": "evolution.memory.v1@1.4.0",
+          "required": true
+        }
+      ]
+    },
+    {
+      "schema": "vortek.action.v1",
+      "document_type": "action_descriptor",
+      "action_id": "memory.write",
+      "version": "0.1.0",
+      "display_name": "Erinnerung speichern",
+      "description": "Vom Nutzer bestaetigten Fakt lokal speichern; schreibend, explizite einmalige Freigabe erforderlich.",
+      "effect_class": "write",
+      "risk_tier": 1,
+      "approval_requirement": "explicit",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fact_text",
+          "category",
+          "tier",
+          "source_type"
+        ],
+        "properties": {
+          "fact_text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "logical_slot_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "tier": {
+            "enum": [
+              "core",
+              "episodic",
+              "semantic"
+            ]
+          },
+          "privacy_class": {
+            "enum": [
+              "local_only",
+              "redacted_online",
+              "shareable"
+            ],
+            "default": "local_only"
+          },
+          "source_type": {
+            "enum": [
+              "user_explicit",
+              "user_correction"
+            ]
+          },
+          "is_test_data": {
+            "type": "boolean",
+            "default": false
+          },
+          "conflict_policy": {
+            "enum": [
+              "stage_pending",
+              "auto_supersede",
+              "reject"
+            ],
+            "default": "stage_pending"
+          },
+          "preview_only": {
+            "type": "boolean",
+            "default": false
+          },
+          "confirmation_summary": {
+            "type": "string",
+            "maxLength": 240
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "memory_id",
+          "version",
+          "status",
+          "source_speaker",
+          "privacy_class",
+          "stored_at_utc"
+        ],
+        "properties": {
+          "memory_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "logical_slot_key": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "stored",
+              "pending_confirmation",
+              "conflict_staged",
+              "duplicate"
+            ]
+          },
+          "conflict": {
+            "type": "object"
+          },
+          "source_speaker": {
+            "const": "user"
+          },
+          "privacy_class": {
+            "type": "string"
+          },
+          "stored_at_utc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "activity_id": {
+            "type": "string"
+          }
+        }
+      },
+      "permissions_required": [
+        "action.invoke.memory.write"
+      ],
+      "data_policy": {
+        "classification": "memory_local",
+        "external_transfer_allowed": false,
+        "redaction_required": true
+      },
+      "resource_requirements": {
+        "max_runtime_ms": 15000,
+        "timeout_ms": 10000,
+        "cancel_supported": false,
+        "idempotency": "non_idempotent",
+        "retry_policy": {
+          "max_attempts": 1,
+          "backoff_ms": 0,
+          "retry_on": []
+        },
+        "concurrency_limit": 2,
+        "resource_class": "light"
+      },
+      "execution": {
+        "adapter_component": "memory-write-adapter",
+        "adapter_protocol": "evolution.memory.v1",
+        "dry_run_supported": true
+      },
+      "prerequisites": [
+        {
+          "type": "provider",
+          "ref": "evolution-memory",
+          "required": true
+        },
+        {
+          "type": "contract",
+          "ref": "evolution.memory.v1@1.4.0",
+          "required": true
+        }
+      ]
+    },
+    {
+      "schema": "vortek.action.v1",
+      "document_type": "action_descriptor",
+      "action_id": "task.read_status",
+      "version": "0.1.0",
+      "display_name": "Aufgabenstatus lesen",
+      "description": "Status laufender und letzter Hintergrundaufgaben lesen; Task-Registry noch nicht implementiert.",
+      "effect_class": "read_only",
+      "risk_tier": 0,
+      "approval_requirement": "none",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "scope": {
+            "enum": [
+              "active",
+              "recent"
+            ],
+            "default": "active"
+          },
+          "task_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "default": 10
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tasks",
+          "counts",
+          "task_registry_available"
+        ],
+        "properties": {
+          "tasks": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object"
+            }
+          },
+          "counts": {
+            "type": "object",
+            "required": [
+              "active",
+              "waiting_for_approval"
+            ],
+            "properties": {
+              "active": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "waiting_for_approval": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "task_registry_available": {
+            "type": "boolean"
+          },
+          "availability_reason": {
+            "type": "string"
+          }
+        }
+      },
+      "permissions_required": [
+        "action.invoke.task.read_status"
+      ],
+      "data_policy": {
+        "classification": "system_telemetry",
+        "external_transfer_allowed": false,
+        "redaction_required": true
+      },
+      "resource_requirements": {
+        "max_runtime_ms": 5000,
+        "timeout_ms": 3000,
+        "cancel_supported": false,
+        "idempotency": "idempotent",
+        "retry_policy": {
+          "max_attempts": 2,
+          "backoff_ms": 250,
+          "retry_on": [
+            "timeout",
+            "adapter_unavailable"
+          ]
+        },
+        "concurrency_limit": 4,
+        "resource_class": "light"
+      },
+      "execution": {
+        "adapter_component": "task-status-adapter",
+        "adapter_protocol": "evolution.platform.v1",
+        "dry_run_supported": false
+      },
+      "prerequisites": [
+        {
+          "type": "provider",
+          "ref": "evolution-platform",
+          "required": true
+        },
+        {
+          "type": "config",
+          "ref": "task_registry",
+          "required": true
+        }
+      ]
+    },
+    {
+      "schema": "vortek.action.v1",
+      "document_type": "action_descriptor",
+      "action_id": "diagnostic.read_status",
+      "version": "0.1.0",
+      "display_name": "Diagnosestatus lesen",
+      "description": "Redigierte Service-, Konflikt- und Sensordiagnose lesen; keine Prozesslisten oder Secrets.",
+      "effect_class": "read_only",
+      "risk_tier": 0,
+      "approval_requirement": "none",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "platform",
+                "gateway",
+                "memory",
+                "core"
+              ]
+            },
+            "uniqueItems": true,
+            "default": [
+              "platform",
+              "gateway"
+            ]
+          },
+          "include_sensor_availability": {
+            "type": "boolean",
+            "default": true
+          },
+          "include_recent_events": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "checked_at_utc",
+          "overall_health",
+          "components"
+        ],
+        "properties": {
+          "checked_at_utc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "overall_health": {
+            "enum": [
+              "healthy",
+              "degraded",
+              "down",
+              "conflict",
+              "unknown"
+            ]
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "sensors": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "recent_events": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "permissions_required": [
+        "action.invoke.diagnostic.read_status"
+      ],
+      "data_policy": {
+        "classification": "system_telemetry",
+        "external_transfer_allowed": false,
+        "redaction_required": true
+      },
+      "resource_requirements": {
+        "max_runtime_ms": 8000,
+        "timeout_ms": 5000,
+        "cancel_supported": false,
+        "idempotency": "idempotent",
+        "retry_policy": {
+          "max_attempts": 2,
+          "backoff_ms": 250,
+          "retry_on": [
+            "timeout",
+            "adapter_unavailable",
+            "telemetry_stale"
+          ]
+        },
+        "concurrency_limit": 2,
+        "resource_class": "light"
+      },
+      "execution": {
+        "adapter_component": "diagnostic-redaction-adapter",
+        "adapter_protocol": "evolution.platform.v1",
+        "dry_run_supported": false
+      },
+      "prerequisites": [
+        {
+          "type": "provider",
+          "ref": "evolution-platform",
+          "required": true
+        },
+        {
+          "type": "provider",
+          "ref": "ferrum-gateway",
+          "required": true
+        },
+        {
+          "type": "provider",
+          "ref": "evolution-memory",
+          "required": false
+        }
+      ]
+    },
+    {
+      "schema": "vortek.action.v1",
+      "document_type": "action_descriptor",
+      "action_id": "application.launch",
+      "version": "0.1.0",
+      "display_name": "Anwendung starten",
+      "description": "Allowlistete Anwendung starten; systemveraendernd, immer explizite einmalige Freigabe, keine Shell, keine Elevation.",
+      "effect_class": "system_change",
+      "risk_tier": 3,
+      "approval_requirement": "explicit",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "application_id"
+        ],
+        "properties": {
+          "application_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{1,47}$"
+          },
+          "launch_profile": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{1,47}$"
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{1,47}$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "launch_id",
+          "application_id",
+          "display_name",
+          "status",
+          "started_at_utc"
+        ],
+        "properties": {
+          "launch_id": {
+            "type": "string"
+          },
+          "application_id": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "started",
+              "failed",
+              "unknown"
+            ]
+          },
+          "started_at_utc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "approval_id": {
+            "type": "string"
+          },
+          "activity_id": {
+            "type": "string"
+          }
+        }
+      },
+      "permissions_required": [
+        "action.invoke.application.launch"
+      ],
+      "data_policy": {
+        "classification": "system_control",
+        "external_transfer_allowed": false,
+        "redaction_required": true
+      },
+      "resource_requirements": {
+        "max_runtime_ms": 5000,
+        "timeout_ms": 5000,
+        "cancel_supported": false,
+        "idempotency": "non_idempotent",
+        "retry_policy": {
+          "max_attempts": 1,
+          "backoff_ms": 0,
+          "retry_on": []
+        },
+        "concurrency_limit": 1,
+        "resource_class": "none"
+      },
+      "execution": {
+        "adapter_component": "application-launch-allowlist-adapter",
+        "adapter_protocol": "vortek.launch-allowlist.v1",
+        "dry_run_supported": false
+      },
+      "prerequisites": [
+        {
+          "type": "provider",
+          "ref": "evolution-platform",
+          "required": true
+        },
+        {
+          "type": "config",
+          "ref": "application_launch_allowlist",
+          "required": true
+        },
+        {
+          "type": "os",
+          "ref": "windows_user_session",
+          "required": true
+        }
+      ]
+    }
+  ]
+}

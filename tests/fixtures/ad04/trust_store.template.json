@@ -1,0 +1,25 @@
+{
+  "schema": "vortek.trust-store.v1",
+  "store_generation": 1,
+  "updated_at_utc": "2026-12-20T12:00:00Z",
+  "publishers": [
+    {
+      "publisher_id": "norvak-local",
+      "status": "active",
+      "keys": [
+        {
+          "key_id": "kid_fK_5Pq8n8klJZq5mqBmIeTwLrqaRsR5vvjVKPBKAdrI",
+          "alg": "Ed25519",
+          "public_key": "oRKNuD1ynd9N0opEEW9Alc-LAL9GxZ7l1MAUzA9_aNs",
+          "spki_sha256": "7caff93eaf27f2494966ae66a81988793c0baea691b11e6fbe354a3c128076b2",
+          "status": "active",
+          "not_before_utc": "2026-12-01T00:00:00Z",
+          "not_after_utc": "2028-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "revoked_reason": null,
+          "successor_key_id": null
+        }
+      ]
+    }
+  ]
+}

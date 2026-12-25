@@ -1,0 +1,4 @@
+# Jeder ueber cargo gestartete Prozess (Tests, `cargo run`) darf das Mikrofon nicht oeffnen.
+# Bewusste Entwicklerlaeufe mit Mikrofon: FERRUM_FORBID_LIVE_AUDIO=0 setzen.
+[env]
+FERRUM_FORBID_LIVE_AUDIO = "1"
