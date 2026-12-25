@@ -10,3 +10,5 @@
 - A single conversation recovery failure was observed after a declined gaming command. The cause is open.
 - The privacy filter before cloud requests uses word rules and does not recognise every personal phrasing.
 - The maintainer's personal acceptance of the signed build is a functional check on one machine, not an unrestricted production approval.
+- Some voice-engine tests assert real-time audio latency and can fail on a loaded machine. CI runs them
+  serially and allows up to three attempts.
