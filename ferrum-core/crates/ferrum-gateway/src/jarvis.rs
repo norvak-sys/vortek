@@ -3077,11 +3077,20 @@ mod tests {
         assert_eq!(status["unconfirmed"], true);
         assert_eq!(status["pending"], 0);
         fake.panic_write.store(false, Ordering::SeqCst);
-        let mut second = bridge.ask("after-panic", false).unwrap();
-        let deadline = Instant::now() + Duration::from_secs(2);
-        while fake.spawns.load(Ordering::SeqCst) < 2 && Instant::now() < deadline {
-            thread::sleep(Duration::from_millis(5));
-        }
+        // The panicked manager thread may still be unwinding. A request that reaches its
+        // queue in that window is dropped unexecuted, so submit until a new child exists.
+        let deadline = Instant::now() + Duration::from_secs(10);
+        let mut second = loop {
+            let attempt = bridge.ask("after-panic", false);
+            let window = Instant::now() + Duration::from_secs(1);
+            while fake.spawns.load(Ordering::SeqCst) < 2 && Instant::now() < window {
+                thread::sleep(Duration::from_millis(5));
+            }
+            match attempt {
+                Ok(stream) if fake.spawns.load(Ordering::SeqCst) >= 2 => break stream,
+                _ => assert!(Instant::now() < deadline, "no new child after the manager panic"),
+            }
+        };
         assert_eq!(fake.spawns.load(Ordering::SeqCst), 2);
         let mut saw_done = false;
         while let Ok(Some(event)) = second.next_event(Duration::from_secs(2)) {

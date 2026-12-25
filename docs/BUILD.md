@@ -32,7 +32,7 @@ $modules += "tests.vortek.test_gpu_residency"
 cargo test --locked --manifest-path ferrum-core\Cargo.toml
 cargo test --locked --manifest-path rtdi\Cargo.toml        # opens a small test window
 $env:FERRUM_TEST_PYTHON = (Resolve-Path .venv\Scripts\python.exe).Path
-cargo test --locked --manifest-path voice-engine\Cargo.toml -- --test-threads=1   # real-time tests
+$env:CARGO_PROFILE_TEST_OPT_LEVEL = '2'; cargo test --locked --manifest-path voice-engine\Cargo.toml -- --test-threads=1   # real-time tests
 node --test prototype/tests/*.mjs
 ```
 
