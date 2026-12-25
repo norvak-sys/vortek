@@ -1,0 +1,30 @@
+[package]
+name = "ferrum-voice"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "FERRUM Voice Engine V01 – local German voice pipeline for FERRUM LABS"
+default-run = "ferrum-voice"
+
+[dependencies]
+async-trait = "0.1"
+# V05B-HF02: reine Rust-Portierung von WebRTC AEC3 (MIT OR BSD-3-Clause),
+# nutzt vorhandene rustfft/num-complex/log-Abhaengigkeiten, kein C++-Build.
+aec3 = "=0.5.0"
+axum = "0.8"
+bytes = "1"
+futures-util = "0.3"
+hound = "3.5"
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+rustfft = "6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "process", "io-util", "io-std", "signal", "net", "fs"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+toml = "0.8"
+
+[target.'cfg(windows)'.dependencies]
+cpal = "0.18.2"
+
+[dev-dependencies]
+tempfile = "3"

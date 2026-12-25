@@ -1,0 +1,54 @@
+{
+  "schema": "ferrum.voice.models.v1",
+  "date": "2026-12-16",
+  "note": "Nur Metadaten. Modellgewichte werden ausschliesslich mit scripts/fetch-models.py in einen Ordner ausserhalb des Repositories geladen und per SHA-256 geprueft.",
+  "default_dir": "~/.ferrum/models/v01",
+  "models": [
+    {
+      "id": "stt-de",
+      "kind": "archive-tar-bz2",
+      "provider": "sherpa-onnx",
+      "name": "sherpa-onnx-nemo-transducer-stt_de_fastconformer_hybrid_large_pc-int8",
+      "version": "asr-models release, uploaded 2026-05-03",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-transducer-stt_de_fastconformer_hybrid_large_pc-int8.tar.bz2",
+      "sha256": "73b3cce9f94a19fc04bc54b55abd576b622e3925a84ddd554a95e5984bc11677",
+      "archive_bytes": 108124747,
+      "target": "stt-de",
+      "license_code": "Apache-2.0 (sherpa-onnx)",
+      "license_model": "CC-BY-4.0 (nvidia/stt_de_fastconformer_hybrid_large_pc, Hugging Face cardData license; abgerufen 2026-12-16)",
+      "language": "de",
+      "notes": "Offline-Transducer (NeMo FastConformer Hybrid Large, int8). In sherpa-onnx mit model_type=nemo_transducer laden."
+    },
+    {
+      "id": "tts-de",
+      "kind": "archive-tar-bz2",
+      "provider": "piper-tts",
+      "name": "vits-piper-de_DE-thorsten-medium",
+      "version": "tts-models release, uploaded 2025-12-04",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-de_DE-thorsten-medium.tar.bz2",
+      "sha256": "50487d9c95fdf2191f31d2588569381063ba1591dcd4c7d4bdd30f12b2191714",
+      "archive_bytes": 67214254,
+      "target": "tts-de",
+      "license_code": "GPL-3.0-or-later (piper-tts Sidecar, nicht in den Rust-Kern gelinkt)",
+      "license_model": "CC0 (MODEL_CARD: Thorsten-Voice, de_DE-thorsten-medium)",
+      "language": "de",
+      "voice": "Thorsten medium, 22.05 kHz mono",
+      "notes": "Piper-VITS-Stimme. Wird im getrennten Python-Sidecar piper_tts geladen; das Archiv enthaelt .onnx, .onnx.json, tokens.txt und espeak-ng-data."
+    },
+    {
+      "id": "vad-silero",
+      "kind": "file",
+      "provider": "sherpa-onnx",
+      "name": "silero_vad.onnx",
+      "version": "k2-fsa-export 2025-07-11 (Silero VAD v4/v5 kompatibel, 16 kHz)",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
+      "sha256": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
+      "archive_bytes": 643854,
+      "target": "silero_vad.onnx",
+      "license_code": "MIT (Silero VAD LICENSE; Export von k2-fsa/sherpa-onnx)",
+      "license_model": "MIT",
+      "language": "sprachunabhaengig",
+      "notes": "Optionaler Silero-VAD-Referenzpfad im Sidecar; die Echtzeit-VAD des Rust-Kerns ist derzeit der Energy-VAD (Zero-Overhead-Fallback)."
+    }
+  ]
+}

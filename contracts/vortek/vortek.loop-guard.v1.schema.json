@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://norvak.local/schemas/vortek.loop-guard.v1.schema.json",
+  "title": "Vortek Loop Guard State v1",
+  "description": "Zustand und Budgets des Loop Guard (CA02 erweitert). Grenzen sind nicht durch das LLM aenderbar; Strategiewechsel und Unterplaene setzen Budgets nicht zurueck.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "document_type",
+    "activity_id",
+    "trace_id",
+    "state",
+    "step_count",
+    "max_steps",
+    "no_progress_steps",
+    "max_no_progress",
+    "retry_counts",
+    "failure_signatures",
+    "updated_at_utc",
+    "policy_version"
+  ],
+  "properties": {
+    "schema": {
+      "const": "vortek.loop-guard.v1"
+    },
+    "document_type": {
+      "const": "loop_guard_state"
+    },
+    "activity_id": {
+      "type": "string",
+      "pattern": "^act_[0-9a-f]{8,32}$"
+    },
+    "trace_id": {
+      "type": "string",
+      "pattern": "^tr_[0-9a-f]{8,32}$"
+    },
+    "state": {
+      "enum": [
+        "active",
+        "warning",
+        "recovering",
+        "stopped",
+        "completed"
+      ]
+    },
+    "step_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "max_steps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "no_progress_steps": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "max_no_progress": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    },
+    "retry_counts": {
+      "type": "object",
+      "maxProperties": 32,
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 20
+      }
+    },
+    "failure_signatures": {
+      "type": "object",
+      "maxProperties": 32,
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 20
+      }
+    },
+    "updated_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "policy_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$"
+    },
+    "stop_reason": {
+      "enum": [
+        "no_progress",
+        "repeat_limit",
+        "step_limit",
+        "time_budget",
+        "strategy_limit",
+        "unsafe_side_effect",
+        "user_cancel"
+      ]
+    },
+    "strategy_switches": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10
+    },
+    "last_progress_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "strategy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "subplan_depth": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10
+    },
+    "max_retries": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20
+    },
+    "max_time_ms": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600000
+    },
+    "elapsed_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600000
+    },
+    "remaining_steps": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "remaining_time_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600000
+    },
+    "last_success": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "last_novelty": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "last_target_progress": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "last_target_claim": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "last_progress_evidence": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 240
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "stopped"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "required": [
+          "stop_reason"
+        ]
+      }
+    }
+  ]
+}

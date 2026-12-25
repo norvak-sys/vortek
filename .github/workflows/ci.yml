@@ -1,0 +1,58 @@
+name: Windows CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Platform tests
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-test.txt
+      - name: Platform suite
+        shell: pwsh
+        run: |
+          $modules  = @(Get-ChildItem tests\test_*.py | ForEach-Object { "tests.$($_.BaseName)" })
+          $modules += "tests.vortek.test_gpu_residency"
+          python -m unittest $modules
+      - name: Gateway brain provider
+        run: python -m unittest tests.vortek.test_gateway_brain_provider
+
+  rust:
+    name: Rust crates
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        crate: [ferrum-core, voice-engine, rtdi]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: stable
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Cargo test
+        shell: pwsh
+        working-directory: ${{ matrix.crate }}
+        run: |
+          $env:FERRUM_TEST_PYTHON = (Get-Command python).Source
+          cargo test --locked

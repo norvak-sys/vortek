@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://norvak.local/schemas/vortek.action-proposal.v1.schema.json",
+  "title": "Vortek Action Proposal v1",
+  "description": "Strukturierter, streng validierter Vorschlag des Cognitive Core. Enthaelt keine Berechtigungen, Credentials oder Freigaben.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "document_type",
+    "proposal_id",
+    "intent",
+    "action_id",
+    "action_version",
+    "parameters",
+    "reason_code",
+    "display_summary"
+  ],
+  "properties": {
+    "schema": { "const": "vortek.action-proposal.v1" },
+    "document_type": { "const": "action_proposal" },
+    "proposal_id": {
+      "type": "string",
+      "pattern": "^prp_[0-9a-f]{8,32}$"
+    },
+    "intent": {
+      "enum": [
+        "system_status",
+        "cpu_load",
+        "gpu_load",
+        "gpu_temperature",
+        "cpu_temperature",
+        "vram_free",
+        "ram_free"
+      ]
+    },
+    "action_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+    },
+    "action_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$"
+    },
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {},
+      "maxProperties": 0
+    },
+    "reason_code": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{2,63}$"
+    },
+    "display_summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    }
+  }
+}

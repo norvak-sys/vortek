@@ -1,0 +1,38 @@
+{
+  "schema": "ecosystem.brand.v1",
+  "version": "0.1.0-working",
+  "brand": {
+    "id": "working-identity-e06a",
+    "display_name": "FERRUM LABS",
+    "short_name": "FERRUM",
+    "organization": "FERRUM LABS (Arbeitsname · B01 offen)",
+    "motto": "Driven by curiosity. Built with purpose.",
+    "colors": {
+      "background": "#0b0d10",
+      "surface": "#14181f",
+      "accent": "#ff6b1a",
+      "accent_secondary": "#38bdf8",
+      "on_surface": "#eef2f7",
+      "muted": "#94a3b8"
+    },
+    "typography": {
+      "headline": "Inter, Segoe UI, system-ui, sans-serif",
+      "ui": "Inter, Segoe UI, system-ui, sans-serif",
+      "mono": "JetBrains Mono, Consolas, monospace"
+    }
+  },
+  "products": {
+    "core": { "display_name": "Hardware Core", "short_name": "CORE" },
+    "evolution": { "display_name": "Evolution Platform", "short_name": "EVO" },
+    "assistant": { "display_name": "JARVIS", "short_name": "JRV" },
+    "wallpaper": { "display_name": "Ambient Wallpaper", "short_name": "WLP" },
+    "nexus": { "display_name": "Nexus Desk Terminal", "short_name": "NXS" },
+    "airflow": { "display_name": "Airflow Control", "short_name": "AIR" }
+  },
+  "texts": {
+    "assistant_intro": "Bereit für deine Anfrage.",
+    "gaming_headline": "Gaming-Modus aktiv · KI-VRAM frei",
+    "offline_headline": "Offline · Lokal & deterministisch",
+    "idle_headline": "Bereit"
+  }
+}

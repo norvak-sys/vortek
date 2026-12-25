@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://norvak.local/schemas/vortek.manifest.v1.schema.json",
+  "title": "Vortek Manifest v1",
+  "description": "Versioniertes, deklaratives Manifest fuer Identitaet, Kompatibilitaet, Capabilities und Provider. Keine Ausfuehrungsgenehmigung.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "manifest_version", "identity", "compatibility", "capabilities", "providers", "policy_ref", "activity_ref", "loop_guard_ref"],
+  "properties": {
+    "schema": { "const": "vortek.manifest.v1" },
+    "manifest_version": { "$ref": "#/$defs/semver" },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assistant_id", "display_name", "role", "language", "persona_ref", "persona_sha256"],
+      "properties": {
+        "assistant_id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{1,31}$" },
+        "display_name": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "role": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "language": { "type": "string", "pattern": "^[a-z]{2}(-[A-Z]{2})?$" },
+        "persona_ref": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "persona_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "persona_note": { "type": "string", "maxLength": 240 }
+      }
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min_runner_version", "protocols"],
+      "properties": {
+        "min_runner_version": { "$ref": "#/$defs/semver" },
+        "protocols": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "version"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "version": { "$ref": "#/$defs/semver" }
+            }
+          }
+        },
+        "required_components": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 80 }
+        }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/capability" }
+    },
+    "providers": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/provider" }
+    },
+    "policy_ref": { "$ref": "#/$defs/protocolProfileRef" },
+    "activity_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocol", "version"],
+      "properties": {
+        "protocol": { "const": "vortek.activity-event.v1" },
+        "version": { "$ref": "#/$defs/semver" }
+      }
+    },
+    "loop_guard_ref": { "$ref": "#/$defs/protocolProfileRef" },
+    "integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["canonicalization", "signature_alg", "signature_ref"],
+      "properties": {
+        "canonicalization": { "const": "rfc8785" },
+        "signature_alg": { "enum": [null, "Ed25519"] },
+        "signature_ref": { "type": ["string", "null"], "maxLength": 200 }
+      }
+    }
+  },
+  "$defs": {
+    "semver": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$" },
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "protocolProfileRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocol", "version", "profile"],
+      "properties": {
+        "protocol": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "version": { "$ref": "#/$defs/semver" },
+        "profile": { "type": "string", "minLength": 1, "maxLength": 80 }
+      }
+    },
+    "prerequisite": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "ref", "required"],
+      "properties": {
+        "type": { "enum": ["provider", "sensor", "contract", "os", "config", "resource"] },
+        "ref": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "required": { "type": "boolean" },
+        "description": { "type": "string", "maxLength": 240 }
+      }
+    },
+    "availability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "max_age_ms", "fail_closed"],
+      "properties": {
+        "source": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "max_age_ms": { "type": "integer", "minimum": 1, "maximum": 300000 },
+        "fail_closed": { "type": "boolean" }
+      }
+    },
+    "capability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capability_id", "version", "kind", "prerequisites", "permissions_required", "runtime_availability", "offline_capable", "gaming_allowed", "privacy_scope", "risk_tier"],
+      "properties": {
+        "capability_id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$" },
+        "version": { "$ref": "#/$defs/semver" },
+        "kind": { "enum": ["tool", "skill", "provider", "sensor", "surface", "voice"] },
+        "action_ref": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["action_id", "version"],
+          "properties": {
+            "action_id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$" },
+            "version": { "$ref": "#/$defs/semver" }
+          }
+        },
+        "description": { "type": "string", "maxLength": 240 },
+        "prerequisites": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/prerequisite" }
+        },
+        "permissions_required": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 3, "maxLength": 120 }
+        },
+        "runtime_availability": { "$ref": "#/$defs/availability" },
+        "offline_capable": { "type": "boolean" },
+        "gaming_allowed": { "type": "boolean" },
+        "privacy_scope": { "enum": ["local_only", "public_opt_in"] },
+        "risk_tier": { "type": "integer", "minimum": 0, "maximum": 3 }
+      }
+    },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider_id", "provider_type", "kind", "protocol", "endpoint_ref", "connectivity", "data_classes", "availability", "external_data_transfer_allowed"],
+      "properties": {
+        "provider_id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,47}$" },
+        "provider_type": { "enum": ["local_service", "local_process", "local_model", "external_service"] },
+        "kind": { "enum": ["local", "external"] },
+        "protocol": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "endpoint_ref": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "auth_ref": { "type": ["string", "null"], "maxLength": 120 },
+        "connectivity": { "enum": ["local", "online"] },
+        "data_classes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["public_technical", "system_telemetry", "system_control", "memory_local", "sensitive_personal"] }
+        },
+        "availability": { "$ref": "#/$defs/availability" },
+        "external_data_transfer_allowed": { "type": "boolean" }
+      }
+    }
+  }
+}

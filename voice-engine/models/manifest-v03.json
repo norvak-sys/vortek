@@ -1,0 +1,68 @@
+{
+  "schema": "ferrum.voice.models.v3",
+  "date": "2026-12-16",
+  "note": "V03-Modelle (Wake Word, Voice-ID). Nur Metadaten; Download ausschliesslich mit scripts/fetch-models.py --manifest models/manifest-v03.json in einen Ordner ausserhalb des Repositories, SHA-256-geprueft.",
+  "default_dir": "~/.ferrum/models/v03",
+  "models": [
+    {
+      "id": "wake-melspectrogram",
+      "kind": "file",
+      "provider": "openWakeWord",
+      "name": "melspectrogram.onnx",
+      "version": "openWakeWord Release v0.5.1",
+      "url": "https://github.com/dscripka/openWakeWord/releases/download/v0.5.1/melspectrogram.onnx",
+      "sha256": "ba2b0e0f8b7b875369a2c89cb13360ff53bac436f2895cced9f479fa65eb176f",
+      "archive_bytes": 1087958,
+      "target": "wake/melspectrogram.onnx",
+      "license_code": "Apache-2.0 (openWakeWord Code)",
+      "license_model": "CC-BY-NC-SA-4.0 (openWakeWord Release-Assets; nur nicht-kommerzielle Nutzung; Lizenzfrage zu Feature-Modellen siehe openWakeWord Issue #362, konservativ als CC-BY-NC-SA behandelt)",
+      "language": "sprachunabhaengig",
+      "notes": "Log-Mel-Frontend der openWakeWord-ONNX-Pipeline. Wird zur Laufzeit ohne openWakeWord-Paket in sidecars/wake_worker.py mit onnxruntime ausgefuehrt."
+    },
+    {
+      "id": "wake-embedding",
+      "kind": "file",
+      "provider": "openWakeWord",
+      "name": "embedding_model.onnx",
+      "version": "openWakeWord Release v0.5.1",
+      "url": "https://github.com/dscripka/openWakeWord/releases/download/v0.5.1/embedding_model.onnx",
+      "sha256": "70d164290c1d095d1d4ee149bc5e00543250a7316b59f31d056cff7bd3075c1f",
+      "archive_bytes": 1326578,
+      "target": "wake/embedding_model.onnx",
+      "license_code": "Apache-2.0 (openWakeWord Code)",
+      "license_model": "CC-BY-NC-SA-4.0 (openWakeWord Release-Assets; konservativ wie hey_jarvis behandelt)",
+      "language": "sprachunabhaengig",
+      "notes": "Google-speech_embedding-Nachbau (Feature-Extraktion) aus dem openWakeWord-Release."
+    },
+    {
+      "id": "wake-hey-jarvis",
+      "kind": "file",
+      "provider": "openWakeWord",
+      "name": "hey_jarvis_v0.1.onnx",
+      "version": "openWakeWord Release v0.5.1",
+      "url": "https://github.com/dscripka/openWakeWord/releases/download/v0.5.1/hey_jarvis_v0.1.onnx",
+      "sha256": "94a13cfe60075b132f6a472e7e462e8123ee70861bc3fb58434a73712ee0d2cb",
+      "archive_bytes": 1271370,
+      "target": "wake/hey_jarvis_v0.1.onnx",
+      "license_code": "Apache-2.0 (openWakeWord Code)",
+      "license_model": "CC-BY-NC-SA-4.0 (vortrainiertes openWakeWord-Modell, nur nicht-kommerzielle Nutzung)",
+      "language": "en (trainiert auf englischsprachigem Wake Word 'Hey Jarvis'; deutsche Aussprache in V03 getestet)",
+      "notes": "Primaeres Wake-Word-Modell. Schwellwert aus wake.sensitivity (0.65 - 0.45 * sensitivity); im Hybrid-Modus ergaenzt das lokale STT-Gate (sherpa-onnx) die Erkennung."
+    },
+    {
+      "id": "voiceid-3dspeaker",
+      "kind": "file",
+      "provider": "sherpa-onnx SpeakerEmbeddingExtractor",
+      "name": "3dspeaker_speech_eres2net_sv_en_voxceleb_16k.onnx",
+      "version": "sherpa-onnx speaker-recognition-models Release",
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_eres2net_sv_en_voxceleb_16k.onnx",
+      "sha256": "c4947caf150b8502fdd75bbe4089b971ab1ec42e90ee3ba547faca2cde44d9ee",
+      "archive_bytes": 26485264,
+      "target": "voiceid/3dspeaker_speech_eres2net_sv_en_voxceleb_16k.onnx",
+      "license_code": "Apache-2.0 (sherpa-onnx)",
+      "license_model": "Apache-2.0 (3D-Speaker / ERes2Net, ModelScope-Release via k2-fsa/sherpa-onnx)",
+      "language": "sprachunabhaengig (Embedding-Modell, 16 kHz, 192 Dimensionen)",
+      "notes": "Optionales Voice-ID-Prototypmodul. Es wird nur das normalisierte Embedding im lokalen Profil voice-profile.json gespeichert, keine Audioaufnahmen."
+    }
+  ]
+}

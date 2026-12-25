@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://norvak.local/schemas/vortek.signature-envelope.v1.schema.json",
+  "title": "Vortek Signature Envelope v1",
+  "description": "Versioniertes Signatur-Envelope, das Manifest und Action-Katalog gemeinsam bindet (Ed25519 ueber RFC-8785-Bytes).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "document_type",
+    "canonicalization",
+    "alg",
+    "key_id",
+    "publisher_id",
+    "manifest_version",
+    "catalog_version",
+    "manifest_sha256",
+    "catalog_sha256",
+    "issued_at_utc",
+    "signature"
+  ],
+  "properties": {
+    "schema": { "const": "vortek.signature-envelope.v1" },
+    "document_type": { "const": "vortek.manifest-catalog-signature" },
+    "canonicalization": { "const": "rfc8785" },
+    "alg": { "const": "Ed25519" },
+    "key_id": { "type": "string", "pattern": "^kid_[A-Za-z0-9_-]{43}$" },
+    "publisher_id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,47}$" },
+    "manifest_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$"
+    },
+    "catalog_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$"
+    },
+    "manifest_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "catalog_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "issued_at_utc": { "type": "string", "format": "date-time" },
+    "signature": { "type": "string", "pattern": "^[A-Za-z0-9_-]{86}$" }
+  }
+}

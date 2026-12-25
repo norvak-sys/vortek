@@ -1,0 +1,317 @@
+{
+  "proto": "evolution.platform.v1",
+  "contract_version": "1.0.0",
+  "valid_examples": {
+    "TraceContext": {
+      "trace_id": "tr-019b2e7f4a1c70008111222233334444",
+      "span_id": "sp-001-gateway",
+      "parent_span_id": "sp-000-client",
+      "correlation_id": "corr-turn-42",
+      "causation_id": "ev-019b2e7f4a1b",
+      "session_id": "sess-e06a-001",
+      "device_id": "dev-win-hud-master",
+      "cascade_depth": 1
+    },
+    "SessionRef": {
+      "session_id": "sess-e06a-001",
+      "created_at_utc": "2026-12-17T16:10:00Z",
+      "active_device_id": "dev-win-hud-master",
+      "channel": "hud",
+      "turn_count": 3
+    },
+    "DeviceProfile_HUD": {
+      "device_id": "dev-win-hud-master",
+      "device_type": "windows_hud",
+      "display_name": "Master Windows HUD",
+      "trust_zone": "loopback",
+      "max_risk_tier": 3,
+      "capabilities": ["chat", "voice", "telemetry", "diagnostics", "approvals", "resource_control"],
+      "connected": true,
+      "last_seen_utc": "2026-12-17T16:12:00Z"
+    },
+    "DeviceProfile_NexusSim": {
+      "device_id": "dev-nexus-sim-01",
+      "device_type": "nexus_simulated",
+      "display_name": "Nexus Desk Sim (800x480)",
+      "trust_zone": "loopback",
+      "max_risk_tier": 2,
+      "capabilities": ["presence", "telemetry_brief", "ptt_sim", "quick_mode"],
+      "connected": true,
+      "last_seen_utc": "2026-12-17T16:12:01Z"
+    },
+    "ComponentDescriptor": {
+      "component_id": "evolution-gateway",
+      "version": "0.5.0-e06a",
+      "git_commit": "2594267",
+      "binary_path": "ferrum-core/target/brain/release/ferrum-gateway.exe",
+      "role": "http_sse_gateway",
+      "runtime_kind": "rust_bin",
+      "protocol": "ferrum.integration.v1",
+      "port": 19887,
+      "pid": 14200,
+      "mode": "live",
+      "health": "healthy",
+      "detail": "Loopback Gateway verbunden mit E05 JARVIS"
+    },
+    "EventEnvelope": {
+      "schema": "evolution.platform.v1",
+      "schema_version": 1,
+      "event_id": "ev-019b2e7f5000",
+      "event_type": "resource.lease.granted",
+      "occurred_at_utc": "2026-12-17T16:12:05Z",
+      "expires_at_utc": "2026-12-17T16:17:05Z",
+      "source_component": "resource-coordinator",
+      "trust_level": "host_verified",
+      "priority": "high",
+      "dedup_key": "lease:gpu:qwen3:8b:1",
+      "persist": true,
+      "trace": {
+        "trace_id": "tr-019b2e7f4a1c70008111222233334444",
+        "span_id": "sp-002-resource",
+        "correlation_id": "corr-turn-42",
+        "session_id": "sess-e06a-001",
+        "device_id": "dev-win-hud-master",
+        "cascade_depth": 0
+      },
+      "payload": {
+        "lease_id": "lease-0001",
+        "model": "qwen3:8b",
+        "vram_mb": 5650
+      }
+    },
+    "OperatingState_OrthogonalGaming": {
+      "power_profile": "gaming",
+      "connectivity_mode": "hybrid",
+      "conversation_state": "idle",
+      "background_activity": {
+        "active_tasks": 1,
+        "active_agents": 1,
+        "active_leases": 1,
+        "eval_running": false,
+        "vision_active": false,
+        "proactivity_paused": false
+      },
+      "device_state": {
+        "active_device_id": "dev-nexus-sim-01",
+        "connected_devices": 2,
+        "host_reachable": true,
+        "gaming_detected": true,
+        "quiet_hours": false
+      },
+      "overlays": {
+        "diagnostic": true,
+        "maintenance": false,
+        "learning": false
+      }
+    },
+    "SharedUIState": {
+      "schema": "evolution.shared_ui_state.v1",
+      "state_version": 7,
+      "updated_at_utc": "2026-12-17T16:12:10Z",
+      "presence": "gaming",
+      "operating_state": {
+        "power_profile": "gaming",
+        "connectivity_mode": "hybrid",
+        "conversation_state": "idle",
+        "background_activity": {
+          "active_tasks": 1,
+          "active_agents": 0,
+          "active_leases": 1,
+          "eval_running": false,
+          "vision_active": false,
+          "proactivity_paused": false
+        },
+        "device_state": {
+          "active_device_id": "dev-nexus-sim-01",
+          "connected_devices": 2,
+          "host_reachable": true,
+          "gaming_detected": true,
+          "quiet_hours": false
+        },
+        "overlays": {
+          "diagnostic": false,
+          "maintenance": false,
+          "learning": false
+        }
+      },
+      "active_device_id": "dev-nexus-sim-01",
+      "headline": "Gaming-Modus aktiv · KI-VRAM frei",
+      "detail_text": "0 Modelle geladen · deterministische Abfragen aktiv",
+      "telemetry_brief": {
+        "live": true,
+        "trust": "j04sig2-signed",
+        "age_ms": 180,
+        "stale": false,
+        "cpu_load_pct": 14.0,
+        "gpu_load_pct": 5.0,
+        "gpu_temp_c": 46.0,
+        "vram_used_gb": 1.8,
+        "vram_total_gb": 10.0
+      },
+      "active_tasks_count": 1,
+      "pending_approvals_count": 0,
+      "mic_muted": false,
+      "host_reachable": true
+    },
+    "CapabilityDescriptor": {
+      "capability_id": "hardware.telemetry.read",
+      "component_id": "ferrum-core",
+      "version": "2.0.0",
+      "kind": "sensor",
+      "risk_tier": 0,
+      "offline_capable": true,
+      "gaming_allowed": true,
+      "privacy_scope": "local_only"
+    },
+    "ProviderStatus": {
+      "provider_id": "ollama-cuda",
+      "kind": "local_gpu",
+      "model": "qwen3:8b",
+      "available": true,
+      "loaded": true,
+      "warm": true,
+      "vram_mb": 5653,
+      "ram_mb": 450,
+      "avg_latency_ms": 1473.3,
+      "budget": {
+        "daily_limit_requests": null,
+        "used_requests": 12,
+        "daily_limit_tokens": null,
+        "used_tokens": 1840,
+        "cost_eur_est": 0.0,
+        "hard_stopped": false
+      }
+    },
+    "ResourceLease": {
+      "lease_id": "lease-0001",
+      "fencing_token": 1,
+      "holder_component": "ferrum-jarvis",
+      "workload_kind": "interactive_llm",
+      "priority": 1,
+      "cpu_threads": 2,
+      "ram_mb": 450,
+      "vram_mb": 5653,
+      "network_class": "local",
+      "max_cost_eur": 0.0,
+      "ttl_sec": 300,
+      "preemptible": true,
+      "state": "granted",
+      "granted_at_utc": "2026-12-17T16:12:00Z",
+      "expires_at_utc": "2026-12-17T16:17:00Z"
+    }
+  },
+  "invalid_examples": [
+    {
+      "name": "gaming_with_learning_overlay_forbidden",
+      "type": "OperatingState",
+      "expected_error": "gaming_forbids_learning",
+      "data": {
+        "power_profile": "gaming",
+        "connectivity_mode": "local",
+        "conversation_state": "idle",
+        "background_activity": {
+          "active_tasks": 0,
+          "active_agents": 0,
+          "active_leases": 0,
+          "eval_running": true,
+          "vision_active": false,
+          "proactivity_paused": false
+        },
+        "device_state": {
+          "active_device_id": "dev-win-hud-master",
+          "connected_devices": 1,
+          "host_reachable": true,
+          "gaming_detected": true,
+          "quiet_hours": false
+        },
+        "overlays": {
+          "diagnostic": false,
+          "maintenance": false,
+          "learning": true
+        }
+      }
+    },
+    {
+      "name": "nexus_device_tier3_forbidden",
+      "type": "DeviceProfile",
+      "expected_error": "device_risk_tier_exceeded",
+      "data": {
+        "device_id": "dev-nexus-01",
+        "device_type": "nexus_esp32",
+        "display_name": "Nexus",
+        "trust_zone": "lan",
+        "max_risk_tier": 3,
+        "capabilities": ["presence"],
+        "connected": true
+      }
+    },
+    {
+      "name": "trace_cascade_depth_overflow",
+      "type": "TraceContext",
+      "expected_error": "cascade_depth_out_of_range",
+      "data": {
+        "trace_id": "tr-12345678",
+        "span_id": "sp-1",
+        "correlation_id": "corr-1",
+        "session_id": "sess-1",
+        "device_id": "dev-1",
+        "cascade_depth": 4
+      }
+    },
+    {
+      "name": "shared_ui_headline_exceeds_nexus_budget",
+      "type": "SharedUIState",
+      "expected_error": "headline_too_long",
+      "data": {
+        "schema": "evolution.shared_ui_state.v1",
+        "state_version": 1,
+        "updated_at_utc": "2026-12-17T16:12:10Z",
+        "presence": "idle",
+        "operating_state": {
+          "power_profile": "active",
+          "connectivity_mode": "hybrid",
+          "conversation_state": "idle",
+          "background_activity": {
+            "active_tasks": 0,
+            "active_agents": 0,
+            "active_leases": 0,
+            "eval_running": false,
+            "vision_active": false,
+            "proactivity_paused": false
+          },
+          "device_state": {
+            "active_device_id": "dev-1",
+            "connected_devices": 1,
+            "host_reachable": true,
+            "gaming_detected": false,
+            "quiet_hours": false
+          },
+          "overlays": { "diagnostic": false, "maintenance": false, "learning": false }
+        },
+        "active_device_id": "dev-1",
+        "headline": "Diese Überschrift ist deutlich länger als 48 Zeichen und sprengt das Nexus-Display",
+        "active_tasks_count": 0,
+        "pending_approvals_count": 0,
+        "mic_muted": false,
+        "host_reachable": true
+      }
+    },
+    {
+      "name": "brand_config_contains_forbidden_url_or_secret",
+      "type": "BrandConfig",
+      "expected_error": "brand_forbidden_technical_content",
+      "data": {
+        "schema": "ecosystem.brand.v1",
+        "brand": {
+          "id": "bad-brand",
+          "display_name": "http://127.0.0.1:18787",
+          "short_name": "BAD",
+          "organization": "Test",
+          "colors": { "accent": "#ff6b1a" }
+        },
+        "products": {},
+        "texts": { "assistant_intro": "Bearer secret-token" }
+      }
+    }
+  ]
+}

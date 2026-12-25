@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="de" data-concept="industrial" data-state="idle">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>FERRUM Evolution · JARVIS</title>
+  <meta name="description" content="Eigenständige Offline-Demo der FERRUM-Designkonzepte A/B/C mit lokalem Gateway, Demo-Brain, Selbsttest, audioreaktiver Grafik und synthetischer signierter Telemetrie.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%230b0d0e'/%3E%3Cpath d='M4 20V4h15l-2.2 4H8.3v3.2h7.4l-1.8 4H8.3V20z' fill='%23ff6b1a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./ui-config.js"></script>
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+<div id="app" data-concept="industrial">
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4h15l-2.2 4H8.3v3.2h7.4l-1.8 4H8.3V20z" fill="currentColor"/></svg>
+      <span class="brand-name">FERRUM</span>
+      <span class="brand-sub">LABS · EVOLUTION</span>
+    </div>
+
+    <nav class="concepts" aria-label="Designkonzept wechseln">
+      <button type="button" class="concept-btn is-active" data-set-concept="industrial" aria-pressed="true">A · Industrial</button>
+      <button type="button" class="concept-btn" data-set-concept="neural" aria-pressed="false">B · Neural</button>
+      <button type="button" class="concept-btn" data-set-concept="command" aria-pressed="false">C · Command</button>
+    </nav>
+
+    <div class="top-actions">
+      <span class="live-badge" id="live-badge" data-source="demo"><i aria-hidden="true"></i><span id="live-badge-text">SENSOREN · DEMO</span></span>
+      <span id="gateway-status" class="gateway-badge" data-status="connecting" title="Verbindung zum lokalen Gateway"><i aria-hidden="true"></i><span id="gateway-status-text">Gateway prüfen …</span></span>
+      <button type="button" id="selftest-open" class="ghost-btn">Selbsttest</button>
+      <span id="clock" class="clock" aria-label="Uhrzeit">--:--:--</span>
+      <label class="topbar-select" title="Renderprofil der Visualisierung">
+        <span>Profil</span>
+        <select id="render-profile" aria-label="Renderprofil">
+          <option value="performance">Performance · 60</option>
+          <option value="balanced">Balanced · 30–60</option>
+          <option value="eco">ECO · 15</option>
+          <option value="gaming">Gaming · 15–30/pause</option>
+          <option value="custom">Custom</option>
+        </select>
+      </label>
+      <button type="button" id="settings-open" class="ghost-btn">Einstellungen</button>
+      <button type="button" id="diagnostics-open" class="ghost-btn">Diagnose</button>
+      <button type="button" id="gateway-open" class="ghost-btn">Gateway</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+
+    <!-- ============================================================ A -->
+    <section class="scene scene-industrial" aria-label="Konzept A – Industrial Intelligence">
+      <div class="ind-head">
+        <div>
+          <p class="eyebrow">Anlage 01 · Ferrum Betriebsbild</p>
+          <h1>Systemansicht</h1>
+        </div>
+        <div class="ind-asset" aria-label="Datenquelle">
+          <span>Quelle</span><b id="ind-source">ferrum-core-demo</b>
+          <span>Bus</span><b id="ind-bus">Telemetrie v1 · Demo</b>
+        </div>
+      </div>
+
+      <div class="ind-metrics">
+        <div class="ind-metric">
+          <span class="metric-label">CPU-Last</span>
+          <span class="metric-value"><span data-bind="cpuLoadPct" data-fmt="int">–</span><small>%</small></span>
+          <div class="mini-bar"><i data-bar="cpuLoadPct"></i></div>
+        </div>
+        <div class="ind-metric">
+          <span class="metric-label">GPU-Last</span>
+          <span class="metric-value"><span data-bind="gpuLoadPct" data-fmt="int">–</span><small>%</small></span>
+          <div class="mini-bar"><i data-bar="gpuLoadPct"></i></div>
+        </div>
+        <div class="ind-metric">
+          <span class="metric-label">VRAM</span>
+          <span class="metric-value"><span data-bind="vramUsedGb" data-fmt="dec1">–</span><small>/ 10 GB</small></span>
+          <div class="mini-bar"><i data-bar="vramLoadPct"></i></div>
+        </div>
+        <div class="ind-metric">
+          <span class="metric-label">CPU-Temperatur</span>
+          <span class="metric-value"><span data-bind="cpuTempC" data-fmt="int">–</span><small>°C</small></span>
+          <div class="mini-bar"><i data-temp="cpuTempC"></i></div>
+        </div>
+      </div>
+
+      <div class="ind-core">
+        <div class="ind-core-frame">
+          <canvas id="canvas-industrial" role="img" aria-label="Animierter Turbinenkern. Drehzahl und Farbe zeigen den Assistentenzustand, Reaktion auf Audiosignal."></canvas>
+          <div class="ind-frame-tag">Kern / Rotor</div>
+          <div class="ind-frame-state"><small>Zustand</small><b class="js-state-text">Bereit</b></div>
+        </div>
+        <div class="ind-legend">
+          <div><span>Regelung</span><b data-bind="airflowMode">–</b></div>
+          <div><span>Kühlkreis</span><b><span data-bind="airflowRpm" data-fmt="int">–</span> U/min</b></div>
+          <div><span>GPU-Temperatur</span><b><span data-bind="gpuTempC" data-fmt="int">–</span> °C</b></div>
+        </div>
+      </div>
+
+      <div class="ind-subsystems">
+        <div class="ind-subsys">
+          <span class="led" aria-hidden="true"></span>
+          <div><b>FERRUM CORE</b><small id="sub-core-detail">Demo-Bus aktiv · ECDSA P-256</small></div>
+        </div>
+        <div class="ind-subsys">
+          <span class="led led--ok" aria-hidden="true"></span>
+          <div><b>WALLPAPER</b><small><span data-bind="wallpaperState">–</span> · <span id="sub-wallpaper-detail">nicht gekoppelt</span></small></div>
+        </div>
+        <div class="ind-subsys">
+          <span class="led led--warn" aria-hidden="true"></span>
+          <div><b>NEXUS / ESP32-P4</b><small><span data-bind="embeddedState">–</span> · <span id="sub-nexus-detail">nicht angebunden</span></small></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ B -->
+    <section class="scene scene-neural" aria-label="Konzept B – Neural Interface">
+      <canvas id="canvas-neural" role="img" aria-label="Organische, audioreaktive Membranen und Partikel. Farbe und Bewegung folgen Assistentenzustand und Audiosignal."></canvas>
+
+      <div class="neural-hud">
+        <div class="neural-top">
+          <p class="eyebrow">Neural Interface · Organische Perzeption</p>
+          <h1>Tidal Lattice</h1>
+          <p class="neural-poem" id="neural-caption">Ein ruhiges Feld. Warte auf ein Wort.</p>
+        </div>
+        <div class="neural-state" aria-live="off">
+          <i class="state-dot" aria-hidden="true"></i>
+          <span class="js-state-text">Bereit</span>
+          <span class="neural-state-sep" aria-hidden="true">/</span>
+          <span class="js-state-code">IDLE</span>
+        </div>
+      </div>
+
+      <div class="audio-bars" id="audio-bars" aria-hidden="true"></div>
+
+      <div class="neural-signal-note">
+        <span>AUDIO: <span id="audio-source-label">synthetisch</span></span>
+        <span aria-hidden="true">·</span>
+        <button type="button" class="text-btn" data-audio-demo>Signal testen</button>
+      </div>
+    </section>
+
+    <!-- ============================================================ C -->
+    <section class="scene scene-command" aria-label="Konzept C – Command Center">
+      <div class="cmd-head">
+        <div>
+          <p class="eyebrow">Command Center / Live-Übersicht</p>
+          <h1>Operationsgrid</h1>
+        </div>
+        <div class="cmd-sync">BUS <b>SYNCHRON</b> · <span data-bind="fpsCap" data-fmt="int">144</span>-FPS-ZIEL</div>
+      </div>
+
+      <div class="cmd-modules">
+        <article class="cmd-card cmd-card--core">
+          <header><span>Kern &amp; Telemetrie</span><span class="tag tag-ok">Signiert</span></header>
+          <div class="cmd-core-wrap">
+            <div class="cmd-canvas-box">
+              <canvas id="canvas-command" role="img" aria-label="Kompaktes Radar und Verlaufslinien für CPU, GPU und RAM."></canvas>
+            </div>
+            <div class="cmd-core-read">
+              <div><small>CPU-LAST</small><b><span data-bind="cpuLoadPct" data-fmt="int">–</span><em>%</em></b></div>
+              <div><small>GPU-LAST</small><b><span data-bind="gpuLoadPct" data-fmt="int">–</span><em>%</em></b></div>
+              <div><small>VRAM</small><b><span data-bind="vramUsedGb" data-fmt="dec1">–</span><em>/ 10 GB</em></b></div>
+              <div><small>RAM</small><b><span data-bind="ramUsedGb" data-fmt="dec1">–</span><em>/ 32 GB</em></b></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="cmd-card" data-module="gpu">
+          <header><span>Grafik / GPU</span><span class="tag" data-tag="gpu">Demo</span></header>
+          <div class="big"><span data-bind="gpuLoadPct" data-fmt="int">–</span><small> % Last</small></div>
+          <div class="mini-bar"><i data-bar="gpuLoadPct"></i></div>
+          <div class="sub"><span data-bind="gpuTempC" data-fmt="int">–</span> °C · <span id="gpu-source-suffix">Demo</span></div>
+        </article>
+
+        <article class="cmd-card" data-module="airflow">
+          <header><span>Airflow Control</span><span class="tag" id="airflow-tag">Demo</span></header>
+          <div class="big status-value" data-bind="airflowMode">–</div>
+          <div class="mini-bar"><i data-bar="airflowLoadPct"></i></div>
+          <div class="sub"><span data-bind="airflowRpm" data-fmt="int">–</span> U/min · <span data-bind="airflowTempC" data-fmt="int">–</span> °C</div>
+        </article>
+
+        <article class="cmd-card" data-module="gaming">
+          <header><span>Gaming</span><span class="tag" data-tag="gaming">Demo</span></header>
+          <div class="big status-value" data-bind="gamingState">–</div>
+          <div class="sub">Lokales LLM nur auf Abruf · <span data-bind="fpsCap" data-fmt="int">144</span>-FPS-Ziel</div>
+        </article>
+
+        <article class="cmd-card" data-module="security">
+          <header><span>Sicherheit</span><span class="tag tag-ok" data-tag="security">J04SIG2</span></header>
+          <div class="big status-value">Signiert</div>
+          <div class="sub"><span data-bind="securityState">–</span></div>
+        </article>
+
+        <article class="cmd-card" data-module="wallpaper">
+          <header><span>Wallpaper Engine</span><span class="tag" data-tag="wallpaper">Demo</span></header>
+          <div class="big status-value" data-bind="wallpaperState">–</div>
+          <div class="sub">Ruhiges Profil, pausiert im Hintergrund (Konzept)</div>
+        </article>
+
+        <article class="cmd-card" data-module="navee">
+          <header><span>NAVEE</span><span class="tag" data-tag="navee">Offen</span></header>
+          <div class="big status-value" data-bind="naveeState">–</div>
+          <div class="sub">Anbindung im Zweitauftrag prüfen</div>
+        </article>
+
+        <article class="cmd-card" data-module="embedded">
+          <header><span>Nexus / ESP32-P4</span><span class="tag" data-tag="embedded">Demo</span></header>
+          <div class="big status-value" data-bind="embeddedState">–</div>
+          <div class="sub">9″ · 1024×600 · nicht angebunden (Konzept)</div>
+        </article>
+
+        <article class="cmd-card" data-module="audit">
+          <header><span>Audit / Freigaben</span><span class="tag tag-warn">Lokal</span></header>
+          <div class="audit-text" id="cmd-audit">Keine Aktion offen.</div>
+          <div class="sub">Jede kritische Aktion braucht eine Freigabe.</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ====================================================== ASSISTANT -->
+    <aside class="assistant-panel" aria-label="FERRUM Assistent">
+      <header class="panel-head">
+        <div>
+          <span class="panel-kicker">Assistenz</span>
+          <h2 id="assistant-title">JARVIS</h2>
+        </div>
+        <span class="state-pill" id="state-pill" title="Assistentenzustand"><i aria-hidden="true"></i><span class="js-state-text">Bereit</span></span>
+      </header>
+
+      <div class="chat" id="chat" role="log" aria-live="polite" aria-relevant="additions" aria-label="Gesprächsverlauf"></div>
+
+      <div class="approval" id="approval" hidden>
+        <div class="approval-head"><span>Freigabe erforderlich</span><span class="tag tag-warn">Geschützt</span></div>
+        <p id="approval-text"></p>
+        <div class="approval-actions">
+          <button type="button" id="approve-btn" class="primary-btn">Freigeben</button>
+          <button type="button" id="deny-btn" class="ghost-btn">Ablehnen</button>
+        </div>
+      </div>
+
+      <div class="brain-controls" aria-label="Antwortquelle">
+        <select id="brain-route" aria-label="Antwortquelle" class="diag-select">
+          <option value="auto">Automatisch</option><option value="jarvis">JARVIS</option>
+          <option value="demo">Demo</option><option value="gateway">Gateway</option>
+        </select>
+        <select id="brain-mode" aria-label="JARVIS-Betriebsmodus" class="diag-select" disabled>
+          <option>LOCAL</option><option>HYBRID</option><option>ECO</option><option>GAMING</option><option>OFFLINE</option><option>ONLINE</option>
+        </select>
+        <button id="brain-reset" type="button" class="chip" title="Gespräch zurücksetzen, Gedächtnis behalten">Neu</button>
+        <button id="brain-stop" type="button" class="chip" hidden>Stopp</button>
+      </div>
+      <div class="chips" id="chips" aria-label="Vorschläge">
+        <button type="button" class="chip" data-prompt="Systemstatus">Status</button>
+        <button type="button" class="chip" data-prompt="Was kannst du?">Fähigkeiten</button>
+        <button type="button" class="chip" data-prompt="Airflow auf Silent">Airflow → Silent</button>
+        <button type="button" class="chip" data-prompt="Signatur prüfen">Signatur prüfen</button>
+        <button type="button" class="chip" data-prompt="Demo-Tour">Demo-Tour</button>
+      </div>
+
+      <section class="voice-engine" id="voice-engine" data-connected="false" aria-label="FERRUM Voice Engine">
+        <div class="voice-engine-head">
+          <span class="panel-kicker">Voice Engine · lokal</span>
+          <span class="voice-engine-state" id="voice-engine-state" aria-live="polite">nicht verbunden</span>
+        </div>
+        <div class="voice-engine-controls">
+          <button type="button" id="ve-ptt" class="ghost-btn ve-btn" disabled title="Push-to-Talk: gedrückt halten und sprechen" aria-label="Push-to-Talk halten und sprechen">PTT halten</button>
+          <button type="button" id="ve-interrupt" class="ghost-btn ve-btn" disabled title="Sprachausgabe und laufenden Zug sofort unterbrechen" aria-label="Sprachausgabe unterbrechen">Stopp</button>
+          <label class="ve-field" title="Voice-Engine-Modus">
+            <span>Modus</span>
+            <select id="ve-mode" disabled aria-label="Voice-Engine-Modus">
+              <option value="normal">Normal</option>
+              <option value="gaming">Gaming</option>
+              <option value="offline">Offline</option>
+            </select>
+          </label>
+          <button type="button" id="ve-mute" class="ghost-btn ve-btn" aria-pressed="false" disabled title="Mikrofon vollständig stummschalten" aria-label="Mikrofon stummschalten">Mute</button>
+          <button type="button" id="ve-listen" class="ghost-btn ve-btn" aria-pressed="false" disabled title="Freihändiger Modus: VAD-gesteuerte Sprachaufnahme" aria-label="Freihändig umschalten">Freihändig</button>
+          <button type="button" id="ve-wake" class="ghost-btn ve-btn" aria-pressed="false" disabled title="Wake-Word-Modus „Hey Jarvis“ (lokal)" aria-label="Wake-Word umschalten">Wake</button>
+        </div>
+        <p class="voice-engine-source" id="voice-engine-source">Nicht verbunden · Browser-Sprache und Demo-Signal bleiben aktiv.</p>
+      </section>
+
+      <form class="composer" id="composer" autocomplete="off">
+        <input id="prompt" type="text" maxlength="512" placeholder="Frage oder Befehl …" aria-label="Nachricht an FERRUM" enterkeyhint="send">
+        <button type="button" id="tts-btn" class="icon-btn" aria-pressed="false" title="Antworten vorlesen (Browser-TTS)" aria-label="Antworten vorlesen">TTS</button>
+        <button type="button" class="icon-btn" data-audio-demo title="Audiovisualisierung mit synthetischem Signal testen" aria-label="Demo-Audiosignal starten">
+          <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M2 10h2v4H2zm4-5h2v10H6zm4-3h2v16h-2zm4 5h2v6h-2zm4-2h2v10h-2z" fill="currentColor"/></svg>
+        </button>
+        <button type="button" id="mic-btn" class="icon-btn" aria-pressed="false" title="Spracheingabe (Browser, optional)" aria-label="Spracheingabe starten">
+          <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M10 2a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zm-5 8h1.6a3.4 3.4 0 0 0 6.8 0H15a5 5 0 0 1-4.2 4.9V18H8.2v-3.1A5 5 0 0 1 5 10z" fill="currentColor"/></svg>
+        </button>
+        <button type="submit" class="send-btn" aria-label="Nachricht senden" title="Senden">
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 3l6 6h-4v8H8V9H4z" fill="currentColor"/></svg>
+        </button>
+      </form>
+      <p class="panel-foot" id="brain-label">DEMO-BRAIN · LOKAL · DETERMINISTISCH</p>
+    </aside>
+
+    <!-- ====================================================== TELEMETRIE -->
+    <aside class="telemetry-panel" aria-label="Signierte Telemetrieschnittstelle">
+      <header class="panel-head">
+        <div>
+          <span class="panel-kicker">Schnittstelle</span>
+          <h2>Signierter Feed</h2>
+        </div>
+        <span class="verify-badge" id="verify-badge" data-status="pending">warte …</span>
+      </header>
+
+      <dl class="telemetry-meta">
+        <div><dt>Quelle</dt><dd id="verify-source">ferrum-core-demo</dd></div>
+        <div><dt>Sequenz</dt><dd id="t-seq">–</dd></div>
+        <div><dt>Alter (Prüfung)</dt><dd id="t-age">–</dd></div>
+        <div><dt>Dauer</dt><dd id="t-latency">–</dd></div>
+      </dl>
+
+      <p class="fingerprint"><span id="key-fingerprint-label">Sitzungsschlüssel (Demo):</span> <code id="key-fingerprint">…</code></p>
+
+      <div class="tamper-row" role="group" aria-label="Sicherheitstests der Signaturprüfung">
+        <button type="button" id="btn-tamper" class="ghost-btn" disabled>Manipulieren</button>
+        <button type="button" id="btn-replay" class="ghost-btn" disabled>Replay</button>
+        <button type="button" id="btn-stale" class="ghost-btn" disabled>Abgelaufen</button>
+      </div>
+
+      <div class="verify-result" id="verify-result" data-status="pending" role="status"><b>Warte auf Paket …</b><span>Der Demo-Bus erzeugt und signiert Telemetrie lokal.</span></div>
+
+      <div class="telemetry-log" id="telemetry-log" aria-live="polite"></div>
+
+      <p class="telemetry-note" id="telemetry-note">ECDSA P-256 / SHA-256 · TTL 5 s · Sequenzschutz. Schlüssel und Daten sind synthetisch und nur für diese Sitzung.</p>
+    </aside>
+
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="settings-dialog" class="modal modal--wide" aria-labelledby="settings-title">
+    <form id="settings-form">
+      <header class="modal-head">
+        <div>
+          <span class="panel-kicker">V04 · Lokale Konfiguration</span>
+          <h2 id="settings-title">Sprach- &amp; Render-Einstellungen</h2>
+        </div>
+        <button type="button" id="settings-close" class="ghost-btn" aria-label="Dialog schließen">Schließen</button>
+      </header>
+      <p class="modal-copy" id="settings-status">Einstellungen werden lokal in voice-settings.json neben der Voice-Engine-Konfiguration gespeichert. Gerätewechsel wirken nach einem Neustart der Voice Engine.</p>
+      <div class="settings-grid">
+        <section class="settings-section">
+          <h3>Sprache &amp; Audio</h3>
+          <label class="settings-row"><span>Mikrofon</span><select id="vs-input" class="diag-select"></select></label>
+          <label class="settings-row"><span>Lautsprecher</span><select id="vs-output" class="diag-select"></select></label>
+          <label class="settings-row"><span>Stimme (Piper)</span><input id="vs-voice-name" type="text" readonly></label>
+          <label class="settings-row"><span>Stimmprofil (V04)</span>
+            <select id="vs-voice-profile" class="diag-select">
+              <option value="auto">Automatisch (profilabhängig)</option>
+            </select>
+          </label>
+          <label class="settings-row"><span>Sprach-Performance (V04)</span>
+            <select id="vs-voice-performance" class="diag-select">
+              <option value="quality">QUALITY · maximale Qualität (Qwen3 GPU, VRAM-Schutz)</option>
+              <option value="balanced">BALANCED · natürlich &amp; schnell (Canora CPU)</option>
+              <option value="gaming">GAMING · minimale Last (Piper CPU)</option>
+              <option value="eco">ECO · sparsam (Piper CPU)</option>
+            </select>
+          </label>
+          <p class="diag-detail" id="vs-voice-profile-detail">Stimmprofil und Performance-Profil werden von der Voice Engine automatisch auf verfügbare Modelle abgebildet (Piper bleibt Fallback).</p>
+          <label class="settings-row"><span>Sprachgeschwindigkeit <b id="vs-tts-speed-value">1,00×</b></span><input id="vs-tts-speed" type="range" min="0.5" max="2" step="0.05" value="1"></label>
+          <label class="settings-row"><span>Ausgabelautstärke <b id="vs-volume-value">1,00</b></span><input id="vs-volume" type="range" min="0" max="2" step="0.05" value="1"></label>
+          <label class="settings-row"><span>Mikrofon-Stummschaltung</span><input id="vs-muted" type="checkbox"></label>
+        </section>
+        <section class="settings-section">
+          <h3>Freihändig &amp; Wake Word</h3>
+          <label class="settings-row"><span>Freihändiger Modus</span><input id="vs-hands-free" type="checkbox"></label>
+          <label class="settings-row"><span>Wake Word aktiv („Hey Jarvis“)</span><input id="vs-wake-word" type="checkbox"></label>
+          <label class="settings-row"><span>PTT-Modus (Alternative)</span><input id="vs-ptt" type="checkbox" checked disabled title="Push-to-Talk bleibt immer als Alternative verfügbar"></label>
+          <label class="settings-row"><span>Aktivierungsphrasen (Komma oder Zeile)</span><textarea id="vs-wake-phrases" rows="2" placeholder="hey jarvis, jarvis"></textarea></label>
+          <label class="settings-row"><span>Wake-Word-Empfindlichkeit <b id="vs-wake-sensitivity-value">0,55</b></span><input id="vs-wake-sensitivity" type="range" min="0" max="1" step="0.05" value="0.55"></label>
+          <label class="settings-row"><span>Wake-Engine</span>
+            <select id="vs-wake-engine" class="diag-select">
+              <option value="hybrid">Hybrid (openWakeWord + STT-Gate)</option>
+              <option value="openwakeword">Nur openWakeWord</option>
+              <option value="stt">Nur STT-Gate</option>
+            </select>
+          </label>
+          <label class="settings-row"><span>Gesprächsfenster <b id="vs-followup-value">10,0 s</b></span><input id="vs-followup" type="range" min="1" max="30" step="0.5" value="10"></label>
+        </section>
+        <section class="settings-section">
+          <h3>Voice-ID (Prototyp)</h3>
+          <p class="diag-detail" id="vs-voiceid-status">Nicht verbunden.</p>
+          <label class="settings-row"><span>Voice-ID aktiv</span><input id="vs-voiceid-enabled" type="checkbox"></label>
+          <label class="settings-row"><span>Schwelle <b id="vs-voiceid-threshold-value">0,50</b></span><input id="vs-voiceid-threshold" type="range" min="0.5" max="1" step="0.01" value="0.5"></label>
+          <p class="modal-note">Freiwilliges Einlernen: 6 Sekunden frei sprechen. Gespeichert wird nur das normalisierte Stimm-Embedding (lokale JSON-Datei), keine Audioaufnahme. Verifikation nur bei Freihand/Wake, nie bei PTT. Voice-ID ist nur ein Komfortmerkmal und dient ausdrücklich <b>nicht</b> als alleinige Sicherheitsauthentifizierung.</p>
+          <label class="settings-row"><span>Ausdrückliche Zustimmung zur lokalen Speicherung des Stimm-Embeddings (nur Komfort, keine Sicherheitsauthentifizierung)</span><input id="vs-voiceid-consent" type="checkbox"></label>
+          <div class="diag-actions">
+            <button type="button" id="vs-voiceid-enroll" class="ghost-btn">Stimme einlernen (6 s)</button>
+            <button type="button" id="vs-voiceid-delete" class="ghost-btn">Stimmprofil löschen</button>
+          </div>
+        </section>
+        <section class="settings-section">
+          <h3>Darstellung &amp; Renderprofil</h3>
+          <label class="settings-row"><span>Renderprofil</span>
+            <select id="vs-profile" class="diag-select">
+              <option value="performance">Performance · 60 FPS</option>
+              <option value="balanced">Balanced · adaptiv 30–60 FPS</option>
+              <option value="eco">ECO · 15 FPS</option>
+              <option value="gaming">Gaming · 15–30 FPS oder pausiert</option>
+              <option value="custom">Custom · eigene FPS-Grenze</option>
+            </select>
+          </label>
+          <label class="settings-row" id="vs-gaming-fps-row"><span>Gaming-Bildrate</span>
+            <select id="vs-gaming-fps" class="diag-select">
+              <option value="15">15 FPS</option>
+              <option value="24">24 FPS</option>
+              <option value="30">30 FPS</option>
+              <option value="0">Pausiert</option>
+            </select>
+          </label>
+          <label class="settings-row" id="vs-custom-fps-row"><span>Custom FPS <b id="vs-custom-fps-value">60</b></span><input id="vs-custom-fps" type="range" min="5" max="144" step="1" value="60"></label>
+          <p class="diag-detail" id="vs-render-detail">Fokusverlust drosselt sichtbare Fenster nicht. Pausiert wird nur bei verborgenem Tab, minimiertem Fenster oder unsichtbarem Canvas.</p>
+        </section>
+      </div>
+      <div class="modal-actions">
+        <span class="settings-hint" id="vs-settings-hint"></span>
+        <button type="button" id="settings-cancel" class="ghost-btn">Abbrechen</button>
+        <button type="submit" id="settings-save" class="primary-btn">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="gateway-dialog" class="modal" aria-labelledby="gateway-title">
+    <form id="gateway-form">
+      <header class="modal-head">
+        <div>
+          <span class="panel-kicker">Lokale Verbindung</span>
+          <h2 id="gateway-title">Gateway</h2>
+        </div>
+        <button type="button" id="gateway-close" class="ghost-btn" aria-label="Dialog schließen">Schließen</button>
+      </header>
+      <p class="modal-copy" id="gateway-detail">Die Oberfläche prüft das lokale Gateway. Ohne Gateway bleibt der Demo-Brain aktiv.</p>
+      <dl class="gateway-meta">
+        <div><dt>Adresse</dt><dd id="gateway-url">–</dd></div>
+        <div><dt>Modell</dt><dd id="gateway-model">–</dd></div>
+        <div><dt>Token</dt><dd>aus Datei außerhalb des Repos</dd></div>
+        <div><dt>Konfiguration</dt><dd id="gateway-config-path">–</dd></div>
+      </dl>
+      <p class="modal-note">Das Token wird nur im Authorization-Header gesendet, nie in der URL und nie im Repository gespeichert. Bindung: 127.0.0.1.</p>
+      <div class="modal-actions">
+        <button type="button" id="gateway-recheck" class="ghost-btn">Verbindung prüfen</button>
+        <button type="button" id="gateway-ok" class="primary-btn">Schließen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="selftest-dialog" class="modal modal--wide" aria-labelledby="selftest-title">
+    <div class="modal-body">
+      <header class="modal-head">
+        <div>
+          <span class="panel-kicker">Ende-zu-Ende-Prüfung</span>
+          <h2 id="selftest-title">Selbsttest</h2>
+        </div>
+        <button type="button" id="selftest-close" class="ghost-btn" aria-label="Dialog schließen">Schließen</button>
+      </header>
+      <p class="modal-copy">Acht Prüfungen gegen das lokale Gateway und den Demo-Freigabefluss. Jede Zeile zeigt erwartet, erhalten und bestanden.</p>
+      <div id="selftest-summary" class="selftest-summary" data-status="idle">Noch nicht gestartet.</div>
+      <div class="selftest-table-wrap">
+        <table class="selftest-table">
+          <thead><tr><th>Prüfung</th><th>Erwartet</th><th>Erhalten</th><th>Ergebnis</th></tr></thead>
+          <tbody id="selftest-results"></tbody>
+        </table>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="selftest-run" class="ghost-btn">Erneut prüfen</button>
+        <button type="button" id="selftest-download" class="primary-btn" disabled>Bericht als JSON</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="diagnostics-dialog" class="modal modal--wide" aria-labelledby="diagnostics-title">
+    <div class="modal-body">
+      <header class="modal-head">
+        <div>
+          <span class="panel-kicker">E01-A · Integration &amp; Diagnose</span>
+          <h2 id="diagnostics-title">Komponenten, Fähigkeiten &amp; Renderer</h2>
+        </div>
+        <button type="button" id="diagnostics-close" class="ghost-btn" aria-label="Dialog schließen">Schließen</button>
+      </header>
+      <p class="modal-copy" id="diagnostics-contract">Vertrag ferrum.integration.v1 · Oberfläche E01-A</p>
+      <div class="diag-grid">
+        <section class="diag-section">
+          <div class="diag-head"><h3>Komponenten</h3><span class="diag-note">Status aus Gateway und Adaptern</span></div>
+          <div id="component-list" class="component-list"></div>
+        </section>
+        <section class="diag-section">
+          <div class="diag-head"><h3>Gehirn &amp; Verbindung</h3></div>
+          <div class="diag-row">
+            <label for="brain-select" class="diag-label">Freie Fragen</label>
+            <select id="brain-select" class="diag-select">
+              <option value="auto">Automatisch (JARVIS, sonst Gateway)</option>
+              <option value="jarvis">JARVIS (nur wenn verbunden)</option>
+              <option value="gateway">Gateway-Modell</option>
+              <option value="demo">Nur Demo-Brain</option>
+            </select>
+          </div>
+          <div class="diag-actions">
+            <button type="button" id="conn-recheck" class="ghost-btn">Jetzt prüfen</button>
+            <button type="button" id="conn-toggle" class="ghost-btn">Verbindung trennen</button>
+          </div>
+          <p class="diag-detail" id="connection-detail">–</p>
+          <div class="diag-row">
+            <label for="jarvis-mode" class="diag-label">JARVIS-Modus</label>
+            <select id="jarvis-mode" class="diag-select" disabled>
+              <option value="ECO">ECO</option>
+              <option value="LOCAL">LOCAL</option>
+              <option value="GAMING">GAMING</option>
+              <option value="OFFLINE">OFFLINE</option>
+              <option value="HYBRID">HYBRID</option>
+              <option value="ONLINE">ONLINE</option>
+            </select>
+            <button type="button" id="jarvis-mode-apply" class="ghost-btn" disabled>Setzen</button>
+          </div>
+          <div class="diag-row">
+            <label for="jarvis-model" class="diag-label">Lokales Modell</label>
+            <select id="jarvis-model" class="diag-select" disabled>
+              <option value="qwen3:8b">qwen3:8b (GPU · CUDA)</option>
+              <option value="gemma2:9b">gemma2:9b (GPU · CUDA)</option>
+              <option value="ferrum-qwen:4b">ferrum-qwen:4b (GPU · Leicht)</option>
+              <option value="cpu">Qwen3.5-4B (CPU-Fallback)</option>
+            </select>
+            <button type="button" id="jarvis-model-apply" class="ghost-btn" disabled>Wechseln</button>
+          </div>
+          <p class="diag-detail" id="jarvis-detail">JARVIS-Adapter wird geprüft.</p>
+          <div class="diag-head"><h3>Hardware (JARVIS)</h3><span class="diag-note" id="jarvis-telemetry-meta">nicht abgerufen</span></div>
+          <div class="diag-actions">
+            <button type="button" id="jarvis-telemetry-refresh" class="ghost-btn">JARVIS-Telemetrie abrufen</button>
+          </div>
+          <p class="diag-detail" id="jarvis-telemetry-summary">Noch keine JARVIS-Telemetrie geladen.</p>
+          <div id="jarvis-telemetry-list" class="hardware-list" aria-live="polite"></div>
+          <div class="diag-head"><h3>Adaptives Routing &amp; GPU (E05)</h3><span class="diag-note" id="jarvis-routing-meta">inaktiv</span></div>
+          <p class="diag-detail" id="jarvis-routing-summary">Noch keine Routing-Diagnose geladen.</p>
+          <div id="jarvis-routing-list" class="hardware-list" aria-live="polite"></div>
+        </section>
+        <section class="diag-section">
+          <div class="diag-head"><h3>Fähigkeiten</h3><span class="diag-note" id="capabilities-source">lokal</span></div>
+          <div id="capabilities-list" class="cap-list"></div>
+          <div class="diag-head"><h3>Telemetriequelle</h3></div>
+          <p class="diag-detail" id="telemetry-source-detail">Demo · synthetisch</p>
+          <div class="diag-head"><h3>Renderer · ZERO OVERHEAD</h3></div>
+          <p class="diag-detail" id="renderer-stats">–</p>
+          <div class="diag-actions">
+            <button type="button" id="gaming-toggle" class="ghost-btn" aria-pressed="false">Gaming-Modus: aus</button>
+            <button type="button" id="diagnostics-refresh" class="ghost-btn">Aktualisieren</button>
+          </div>
+          <div class="diag-head"><h3>Sprache</h3></div>
+          <p class="diag-detail" id="voice-detail">–</p>
+          <p class="diag-detail" id="voice-engine-detail">Voice Engine: –</p>
+          <p class="diag-detail" id="voice-device-detail">Audiogeräte: –</p>
+          <div class="diag-actions">
+            <button type="button" id="voice-devices-refresh" class="ghost-btn">Audiogeräte abfragen</button>
+            <button type="button" id="voice-reconnect" class="ghost-btn">Voice Engine neu verbinden</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+</div>
+</body>
+</html>

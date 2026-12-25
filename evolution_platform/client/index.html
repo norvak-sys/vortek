@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Platform Foundation · Multi-Device Client</title>
+  <link rel="stylesheet" href="/client/style.css" />
+  <script src="/client/session-config.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-cluster">
+      <span class="presence-dot" id="presenceDot"></span>
+      <div>
+        <h1 id="brandTitle">Platform Foundation</h1>
+        <p class="subline" id="brandSubline">Multi-Device SharedUIState Prototype</p>
+      </div>
+    </div>
+    <div class="topbar-meta">
+      <span class="pill" id="ssePill">SSE: verbinde…</span>
+      <span class="pill" id="stateVersionPill">v0</span>
+      <span class="pill" id="compactBytesPill">Nexus: – B</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Gerät & Surface-Umschalter -->
+    <section class="card span-full">
+      <div class="card-head">
+        <h2>Geräte-Simulation &amp; Device-ID (E06A → E13 Vorbereitung)</h2>
+        <span class="badge" id="activeDeviceBadge">–</span>
+      </div>
+      <div class="device-tabs" id="deviceTabs"></div>
+      <div class="device-stage-wrap">
+        <div class="device-stage" id="deviceStage" data-device-type="windows_hud">
+          <div class="stage-header">
+            <span class="stage-label" id="stageDeviceLabel">Master Desktop HUD</span>
+            <span class="stage-presence" id="stagePresence">idle</span>
+          </div>
+          <div class="stage-headline" id="stageHeadline">Bereit</div>
+          <div class="stage-telemetry" id="stageTelemetry">Telemetrie wird geladen…</div>
+          <div class="stage-preview" id="stagePreview">Noch keine aktuelle Antwort in dieser Sitzung.</div>
+          <div class="stage-footer">
+            <span id="stageCompactMeta">Kompakt-Budget: – / 1024 Bytes</span>
+            <span id="stageTraceMeta">Trace: –</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Orthogonaler OperatingState -->
+    <section class="card">
+      <div class="card-head">
+        <h2>Orthogonaler OperatingState</h2>
+        <span class="badge" id="presenceBadge">idle</span>
+      </div>
+      <div class="control-group">
+        <label>Power-Profil</label>
+        <div class="btn-row" id="powerButtons">
+          <button data-power="dormant">Dormant</button>
+          <button data-power="eco">Eco</button>
+          <button data-power="active">Active</button>
+          <button data-power="gaming" class="warn">Gaming (P0)</button>
+        </div>
+      </div>
+      <div class="control-group">
+        <label>Konnektivität</label>
+        <div class="btn-row" id="connButtons">
+          <button data-conn="offline">Offline</button>
+          <button data-conn="local">Local</button>
+          <button data-conn="hybrid">Hybrid</button>
+          <button data-conn="online">Online</button>
+        </div>
+      </div>
+      <div class="control-group">
+        <label>Overlays</label>
+        <div class="btn-row" id="overlayButtons">
+          <button data-overlay="diagnostic">Diagnostic</button>
+          <button data-overlay="maintenance">Maintenance</button>
+          <button data-overlay="learning">Learning</button>
+        </div>
+      </div>
+      <div class="cap-matrix" id="capMatrix"></div>
+      <p class="error-inline" id="stateError" hidden></p>
+    </section>
+
+    <!-- Live-Anfrage an E05 JARVIS -->
+    <section class="card">
+      <div class="card-head">
+        <h2>Live-Anfrage über Platform → E05 JARVIS</h2>
+        <span class="badge" id="askRouteBadge">bereit</span>
+      </div>
+      <form id="askForm" class="ask-form">
+        <input
+          id="askInput"
+          type="text"
+          placeholder="Frage an den Assistenten stellen (z. B. Wie geht es meiner GPU?)…"
+          autocomplete="off"
+        />
+        <button type="submit" id="askSubmit">Senden</button>
+      </form>
+      <div class="ask-meta" id="askMeta">Kein Demo-Fallback: Offline-Gateway wird ehrlich gemeldet.</div>
+      <div class="ask-reply" id="askReply">–</div>
+    </section>
+
+    <!-- Betriebsmodus und Cloud-Freigabe (Sitzung) -->
+    <section class="card">
+      <div class="card-head">
+        <h2>Betriebsmodus &amp; Cloud-Freigabe</h2>
+        <span class="badge" id="routingBadge">–</span>
+      </div>
+      <div class="control-group">
+        <label>Modus für Sprache</label>
+        <div class="btn-row" id="routingModes">
+          <button data-mode="local">LOCAL</button>
+          <button data-mode="hybrid">HYBRID</button>
+          <button data-mode="cloud">CLOUD</button>
+        </div>
+      </div>
+      <div class="control-group">
+        <label>Gesprochenes darf an den Cloud-Anbieter (nur diese Sitzung)</label>
+        <div class="btn-row">
+          <button id="consentGrant" class="warn">Freigeben</button>
+          <button id="consentRevoke">Widerrufen</button>
+        </div>
+      </div>
+      <div class="ask-meta" id="routingSummary">Lade Routing-Status…</div>
+      <div class="ask-meta" id="routingLast"></div>
+      <div class="ask-meta" id="routingProviders"></div>
+      <div class="ask-meta" id="routingResources"></div>
+      <div class="ask-meta">Die Texteingabe dieser Seite wird immer lokal beantwortet.</div>
+    </section>
+
+    <!-- Resource Coordinator -->
+    <section class="card">
+      <div class="card-head">
+        <h2>Resource Coordinator (Stufe 1)</h2>
+        <div class="btn-row compact">
+          <button id="btnUnloadModels">Modelle entladen</button>
+          <button id="btnRestoreModel">Lokales Modell laden</button>
+        </div>
+      </div>
+      <div class="metric-grid" id="resourceMetrics"></div>
+      <div class="sublist-title">Geladene Ollama-Modelle &amp; aktive Leases</div>
+      <pre class="mono-box" id="resourceDetail">Lade Ressourcen…</pre>
+    </section>
+
+    <!-- Unified Runtime & Konflikte -->
+    <section class="card">
+      <div class="card-head">
+        <h2>Unified Runtime &amp; Konflikterkennung</h2>
+        <button id="btnRefreshStatus">Aktualisieren</button>
+      </div>
+      <div class="component-list" id="componentList"></div>
+      <div class="sublist-title">Erkannte Konflikte (7 Problemklassen)</div>
+      <div class="conflict-list" id="conflictList"></div>
+    </section>
+  </main>
+
+  <script src="/client/app.js"></script>
+</body>
+</html>

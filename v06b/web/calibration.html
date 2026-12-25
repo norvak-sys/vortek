@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FERRUM Vortek – Kalibrierung &amp; Akustik-Test</title>
+<style>
+:root{--bg:#070b11;--panel:#0e1622;--panel2:#111d2c;--line:#1f3348;--text:#dbe9f7;--muted:#8aa3bd;--accent:#39d5ff;--ok:#35d39a;--warn:#ffb454;--bad:#ff6b6b;--focus:#ffd166}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,#10263a 0,var(--bg) 60%);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:18px;letter-spacing:.08em;margin:0;font-weight:700}
+h1 span{color:var(--accent)}
+h2{font-size:15px;margin:0 0 10px;letter-spacing:.04em}
+h3{font-size:13px;margin:14px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+a{color:var(--accent)}
+.spacer{flex:1}
+.pill{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--text);text-decoration:none;background:#0b131e}
+main{max-width:1180px;margin:0 auto;padding:16px 20px 60px;display:grid;gap:14px}
+.card{background:linear-gradient(180deg,var(--panel) 0,var(--panel2) 100%);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.metric{background:#0a121c;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.metric label{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.metric strong{font-size:16px;font-variant-numeric:tabular-nums}
+button{background:#12263a;color:var(--text);border:1px solid #2a4a68;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
+button:hover{background:#17324c}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+button.primary{background:#0e4a5c;border-color:#1c8aa8}
+button.ok{background:#11483a;border-color:#1f9a78}
+button.danger{background:#4a1a1f;border-color:#a13944}
+button:disabled{opacity:.45;cursor:not-allowed}
+.banner{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:10px 12px;background:#0b1622}
+.banner.warn{border-left-color:var(--warn)}
+.banner.bad{border-left-color:var(--bad)}
+.banner.ok{border-left-color:var(--ok)}
+.hint{color:var(--muted);font-size:12px}
+.steps{display:flex;gap:6px;list-style:none;padding:0;margin:0;flex-wrap:wrap}
+.steps li{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--muted)}
+.steps li.done{border-color:#1f9a78;color:#9be8cd}
+.steps li.active{border-color:var(--accent);color:#bdf0ff;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+td.num{font-variant-numeric:tabular-nums}
+.gate{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px dashed var(--line)}
+.gate .tag{flex:0 0 auto;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700;border:1px solid var(--line)}
+.tag.pass{color:#9be8cd;border-color:#1f9a78}
+.tag.fail{color:#ffb3b3;border-color:#a13944}
+.tag.warn{color:#ffd58a;border-color:#a67c2e}
+.checks label{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.checks input{margin-top:3px}
+.preset{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;gap:10px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+.preset .txt{flex:1;min-width:220px}
+.bar{height:8px;border-radius:4px;background:#0a121c;border:1px solid var(--line);overflow:hidden;margin-top:6px}
+.bar > i{display:block;height:100%;background:var(--accent);width:0}
+.mono{font-family:Consolas,monospace}
+@media (prefers-reduced-motion:no-preference){.bar > i{transition:width .15s linear}}
+</style>
+</head>
+<body>
+<header>
+  <h1>FERRUM VORTEK <span>Kalibrierung</span></h1>
+  <span class="pill" id="connPill">Engine: …</span>
+  <span class="pill" id="phasePill">Status: …</span>
+  <span class="spacer"></span>
+  <a class="pill" href="/">← Zurück zum Dashboard</a>
+</header>
+<main>
+  <div class="banner" id="disclaimerBar" role="note">Kalibrierung ist eine Komfort- und Qualitätsfunktion, keine Authentisierung.</div>
+  <div class="banner warn" id="aecBar" hidden>Echo-Schutz (AEC) ist nicht aktiv. Die Kalibrierung ist deshalb deaktiviert. Bitte Echo-Schutz nicht abschalten – Echo-Guard und AEC bleiben unverändert.</div>
+  <div class="banner bad" id="errorBar" role="alert" hidden></div>
+  <div class="banner warn" id="warningBar" hidden></div>
+  <div class="banner ok" id="restartBar" hidden></div>
+
+  <section class="card" aria-labelledby="secSession">
+    <h2 id="secSession">Kalibrierungszentrum</h2>
+    <div class="row" style="justify-content:space-between">
+      <div class="hint" id="deviceLine">Mikrofon: –</div>
+      <div class="hint" id="profileLine">Aktives Profil: –</div>
+    </div>
+    <ol class="steps" id="stepList" aria-label="Kalibrierungsschritte"></ol>
+    <div class="banner" id="sessionState" role="status" aria-live="polite" style="margin-top:10px">Status wird geladen …</div>
+    <div id="consentBox" class="checks" hidden>
+      <h3>Schritt 1 · Einwilligung</h3>
+      <p class="hint">Die Kalibrierung misst kurz Grundrauschen, Sprachpegel und Sprechtempo über das Mikrofon. Rohaufnahmen werden nicht gespeichert; es werden nur zusammengefasste Messwerte und ein Kalibrierprofil abgelegt. Kalibrierdaten werden ausschließlich im vorgesehenen Kalibrierordner im lokalen Benutzerprofil abgelegt. Keine Biometrie in Logs oder Exporten.</p>
+      <label><input type="checkbox" id="consentChk"><span>Ich willige in die kurze Mikrofonmessung ein. Während der Kalibrierung hört der Assistent nicht auf Befehle, und das LLM wird nicht verwendet.</span></label>
+      <label><input type="checkbox" id="optInChk"><span>Kalibrierprofil dauerhaft speichern (Opt-in). Ohne Häkchen gilt die Kalibrierung nur für diese Sitzung.</span></label>
+      <label><input type="checkbox" id="stdPhrasesChk" checked><span>Standard-Stoppphrasen (ADR-04) zusätzlich verwenden: „wait“, „hold on“, „hör mal kurz auf“, „hoer mal kurz auf“, „das reicht“.</span></label>
+      <div class="row" style="margin-top:8px">
+        <button class="primary" id="btnStart" disabled>Kalibrierung starten</button>
+        <button id="btnStandard" disabled title="Ohne Mikrofonmessung: bestehende Standardwerte unverändert beibehalten">Mit Standardwerten fortfahren</button>
+        <span class="hint" id="startBlockHint"></span>
+      </div>
+      <p class="hint">Der Standardwert-Pfad ist optional. Er misst nichts und ändert keine Schutzmechanismen; im Übernahmeschritt entscheidest du, was übernommen oder zurückgesetzt wird.</p>
+    </div>
+    <div id="sessionBox" hidden>
+      <div class="row" style="justify-content:space-between">
+        <div id="stepHint" class="hint"></div>
+      </div>
+      <div class="bar" id="measureBar" hidden aria-hidden="true"><i id="measureFill"></i></div>
+      <div class="hint" id="measureText" hidden></div>
+      <div class="banner" id="measureNote" role="status" aria-live="polite" hidden style="margin-top:6px"></div>
+      <div class="banner warn" id="noiseWarnBar" role="status" hidden style="margin-top:6px"></div>
+      <div id="noiseDiagBox" style="margin-top:10px" hidden>
+        <h3>Signalintegrität &amp; Messdiagnose (nur aggregiert, keine Aufnahmen)</h3>
+        <div class="grid" id="noiseDiag"></div>
+      </div>
+      <div class="grid" id="liveGrid" style="margin-top:10px" hidden></div>
+      <div id="feedbackBox" style="margin-top:10px"></div>
+      <h3 id="gatesTitle" hidden>Qualitätsprüfungen</h3>
+      <div id="gatesBox" aria-live="polite"></div>
+      <div id="reviewBox" hidden>
+        <h3>Vorschlag im Vergleich</h3>
+        <div class="checks" id="reviewSelect" style="margin-bottom:10px"></div>
+        <div style="overflow-x:auto"><table id="diffTable"><thead><tr><th>Feld</th><th>Aktuell</th><th>Vorschlag</th><th>Standard</th></tr></thead><tbody></tbody></table></div>
+        <p class="hint">Nur ausgewählte persönliche Schritte werden übernommen. Nicht ausgewählte oder übersprungene Schritte behalten die bestehenden Standardwerte. Schutzfelder (Echo-Modus, AEC, Echo-Guard-dB, 350-ms-Barge-Fenster, Push-to-Talk-Grenzen) sind nicht Teil des Vorschlags und bleiben unverändert.</p>
+      </div>
+      <div id="summaryBox" hidden style="margin-top:12px">
+        <h3>Zusammenfassung der übernommenen und übersprungenen Einstellungen</h3>
+        <div id="summaryRows" class="grid"></div>
+      </div>
+      <div class="row" id="sessionActions" style="margin-top:12px"></div>
+    </div>
+    <div class="row" id="manageActions" style="margin-top:12px"></div>
+    <div class="hint" id="manageHint" style="margin-top:6px"></div>
+  </section>
+
+  <section class="card" aria-labelledby="secAcoustic">
+    <h2 id="secAcoustic">LLM-unabhängiger Akustik-Testmodus</h2>
+    <p class="hint">Jeder Test ist kurz, einzeln startbar und jederzeit abbrechbar. Die Sprachausgabe kommt aus der echten Qwen3-TTS-Engine (oder optional aus vorberechnetem Audio); Mikrofon, AEC, Echo-Guard und VAD laufen wie im Live-Pfad. Ollama und jedes andere LLM werden nicht aufgerufen.</p>
+    <div class="banner" id="acousticState" role="status" aria-live="polite">Bereit für einen kurzen Test.</div>
+    <div class="bar" id="acousticBar" hidden aria-hidden="true"><i id="acousticFill"></i></div>
+    <div class="grid" id="acousticGrid" style="margin-top:10px" hidden></div>
+    <h3 id="acousticTailTitle" hidden>Abschluss (stiller Nachlauf) – getrennt von den Messwerten des Unterbrechungsversuchs</h3>
+    <div class="grid" id="acousticTail" style="margin-top:4px" hidden></div>
+    <div class="row" id="acousticActions" style="margin-top:10px"></div>
+    <h3>Tests</h3>
+    <div id="presetList" style="display:grid;gap:8px"></div>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const PHASE_LABEL = {
+  idle: "Bereit", noise_floor: "2 · Grundrauschen", speech_level: "3 · Sprachpegel", tempo: "4 · Sprechtempo",
+  phrase_review: "5 · Phrasen prüfen", echo_check: "6 · Echo-Prüfung", gate_evaluation: "7 · Auswertung",
+  review: "7 · Prüfung & Übernahme", applying: "Übernahme läuft", applied: "Übernommen", cancelled: "Abgebrochen", failed: "Schritt nicht bestanden"
+};
+const STEP_HINT = {
+  noise_floor: "Bitte 3 Sekunden still sein. Das Grundrauschen des Raums wird gemessen; bei statistisch auffälliger, technisch brauchbarer Messung wird automatisch auf höchstens 6 Sekunden verlängert.",
+  speech_level: "Bitte 5 Sekunden in normaler Lautstärke sprechen, z. B. einen Satz vorlesen.",
+  tempo: "Bitte 10 Sekunden natürlich sprechen – ruhig mit kurzen Pausen zwischen Sätzen.",
+  phrase_review: "Prüfe die Stoppphrasen. Mit „Weiter“ startet die Echo-Prüfung (nur mit aktivem AEC).",
+  echo_check: "Vortek spielt einen Testton über die echte Ausgabe. Bitte still sein; der Echo-Restpegel wird gemessen.",
+  gate_evaluation: "Die Messwerte werden ausgewertet.",
+  review: "Vorschlag prüfen und übernehmen. Nichts wird ohne deine Auswahl gespeichert oder aktiviert.",
+  failed: "Der Schritt hat die Qualitätsprüfung nicht bestanden. Bitte wiederholen oder die Sitzung abbrechen."
+};
+const ACOUSTIC_PHASE = { idle: "Bereit", preparing: "Wird vorbereitet (TTS)", playing: "Sprachausgabe läuft – Unterbrechung möglich", listening: "Nachlauf / Erkennung", accepted: "Unterbrechung akzeptiert", no_barge: "Keine Unterbrechung", aborted: "Abgebrochen", error: "Fehler" };
+const GUARD_LABEL = {
+  allow: "Unterbrechung erlaubt",
+  allow_adaptive_double_talk: "Unterbrechung erlaubt (adaptiver Double-Talk)",
+  allow_raw_headset_double_talk: "Unterbrechung erlaubt (Headset-Rohpegel)",
+  allow_echo_tail_speech: "Unterbrechung erlaubt (Sprache im Nachlauf)",
+  allow_no_reference_quiet: "Unterbrechung erlaubt (keine Echo-Referenz)",
+  suppress_echo: "Echo unterdrückt (unter Akzeptanzschwelle)",
+  suppress_echo_tail: "Echo im Nachlauf unterdrückt",
+  suppressed: "Unterdrückt",
+  reject: "Abgelehnt",
+  echo: "Echo erkannt",
+  half_duplex: "Halbduplex aktiv"
+};
+const END_LABEL = { playback_end: "Wiedergabe regulär beendet (kein Barge-in)", barge_in: "Unterbrechung akzeptiert (Barge-in)", timeout: "Zeitlimit überschritten", abort: "Test abgebrochen", error: "Fehler" };
+const NOISE_CLASS_LABEL = { stable: "geeignet (Suitable)", limited: "eingeschränkt geeignet (Limited)", unsuitable: "ungeeignet (Unsuitable)" };
+const GATE_LABEL = {
+  snr_min: ["Sprachabstand (SNR)", "dB", 1],
+  clipping_max: ["Clipping-Anteil (hart)", "", 4],
+  noise_stability_max: ["Rauschstabilität p90−p10 (Ziel 6 dB; weitere Warnschwelle 9 dB, experimentell)", "dB", 1],
+  noise_outliers_max: ["Ausreißer-Anteil (Ziel 5 %; weitere Warnschwelle 10 %, experimentell)", "", 3],
+  noise_relative_dips_max: ["Relative Pegelabfälle (statistisch; Ziel 2 %, weitere Warnschwelle 10 %, experimentell)", "", 3],
+  noise_speech_max: ["Sprachanteil während der Rauschmessung (erneut messen)", "", 3],
+  noise_silence_max: ["Stille-/Unterdrückungsanteil (hart; Anteil absolut stiller Frames, experimentell 30 %)", "", 3],
+  noise_missing_frames_max: ["Fehlende Frames (hart)", "Frames", 0],
+  noise_audio_errors_max: ["Audiofehler im Messlauf (hart)", "Fehler", 0],
+  noise_zero_frames_max: ["Echte digitale Nullwerte (hart)", "Frames", 0],
+  noise_active_reference_valid: ["Aktive Referenz belastbar (hart; 1 = gültig)", "", 0],
+  noise_interruptions_max: ["Technische Signalunterbrechungen (nur fehlend/Null/nahezu stumm; experimentell 2 %)", "", 3],
+  noise_interruption_longest_max: ["Längste technische Signalunterbrechung (experimentell 150 ms)", "ms", 0],
+  speech_ratio_min: ["Sprachanteil", "", 2],
+  tempo_plausible: ["Silbenrate", "/s", 1],
+  pause_min: ["Pausen erkannt", "", 0],
+  echo_suppression_min: ["Echo-Unterdrückung", "dB", 1],
+  echo_probe_duration: ["Echotestdauer", "ms", 0],
+  frames_min: ["Mikrofonframes", "", 0],
+  echo_timeout: ["Echoprüfung", "", 0]
+};
+const STATISTICAL_GATES = new Set(["noise_stability_max", "noise_outliers_max", "noise_relative_dips_max"]);
+const state = { cal: null, online: false, busy: false, err: "", lastCal: 0 };
+
+function el(tag, attrs, ...kids) {
+  const node = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === "class") node.className = v;
+      else if (k === "text") node.textContent = v;
+      else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2), v);
+      else if (v === true) node.setAttribute(k, "");
+      else node.setAttribute(k, String(v));
+    }
+  }
+  for (const kid of kids.flat()) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    node.appendChild(typeof kid === "string" || typeof kid === "number" ? document.createTextNode(String(kid)) : kid);
+  }
+  return node;
+}
+function fmt(v, digits = 1) { return (v === null || v === undefined || Number.isNaN(Number(v))) ? "–" : Number(v).toFixed(digits); }
+function metric(label, value) { return el("div", { class: "metric" }, el("label", { text: label }), el("strong", { text: value })); }
+
+async function api(method, url, body) {
+  const opts = { method, headers: {}, cache: "no-store" };
+  if (body !== undefined) { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+  const res = await fetch(url, opts);
+  let data = {};
+  try { data = await res.json(); } catch (_) {}
+  if (!res.ok) {
+    const e = (data && data.error) || {};
+    const err = new Error(e.message || ("Anfrage fehlgeschlagen (" + res.status + ")"));
+    err.code = e.code || "http_" + res.status;
+    throw err;
+  }
+  return data;
+}
+function setError(msg) { state.err = msg || ""; render(); }
+async function refresh() {
+  if (state.busy) return;
+  try {
+    const data = await api("GET", "/api/engine/calibration");
+    state.cal = data.calibration; state.online = true; state.lastCal = Date.now();
+  } catch (e) {
+    state.online = false;
+  }
+  render();
+}
+async function act(method, url, body) {
+  if (state.busy) return;
+  state.busy = true; state.err = "";
+  render();
+  try { await api(method, url, body === undefined ? {} : body); }
+  catch (e) { state.err = e.message + (e.code ? " (" + e.code + ")" : ""); }
+  finally { state.busy = false; await refresh(); }
+}
+
+function selectedSteps() {
+  const box = $("reviewSelect");
+  return Array.from(box.querySelectorAll("input[type=checkbox]:checked")).map((el) => el.value);
+}
+function applySelected(target) {
+  return act("POST", "/api/engine/calibration/session/apply", { target, adopt_steps: selectedSteps() });
+}
+async function startStandard() {
+  if (state.busy) return;
+  state.busy = true; state.err = ""; render();
+  try {
+    await api("POST", "/api/engine/calibration/session", { consent: $("consentChk").checked, save_opt_in: $("optInChk").checked, use_standard_phrases: $("stdPhrasesChk").checked });
+    await api("POST", "/api/engine/calibration/session/step", { action: "continue_standard" });
+  } catch (e) { state.err = e.message + (e.code ? " (" + e.code + ")" : ""); }
+  finally { state.busy = false; await refresh(); }
+}
+function actionButtons(c) {
+  const out = [];
+  const b = (label, cls, fn, disabled) => el("button", { class: cls || "", disabled: !!disabled || state.busy, onclick: fn, text: label });
+  const step = (action) => () => act("POST", "/api/engine/calibration/session/step", { action });
+  const reopen = (phase) => step("reopen_" + phase);
+  switch (c.phase) {
+    case "noise_floor": case "speech_level": case "tempo":
+      if (c.measuring) out.push(b("Messung läuft …", "primary", null, true));
+      else out.push(b(c.step_passed ? "Erneut messen" : "Messung starten", "primary", step("begin")));
+      if (c.phase === "noise_floor" && !c.measuring && c.noise_warning_available) {
+        out.push(b("Mit Hinweis fortfahren", "ok", step("accept_noise_warning")));
+      }
+      out.push(b("Schritt überspringen (Standardwert)", "", step("skip_step")));
+      out.push(b("Mit Standardwerten fortfahren", "", step("continue_standard")));
+      out.push(b("Sitzung abbrechen", "danger", step("abort")));
+      break;
+    case "phrase_review":
+      out.push(b("Weiter zur Echo-Prüfung", "primary", step("phrases_ok")));
+      out.push(b("Schritt überspringen (Standardwert)", "", step("skip_step")));
+      out.push(b("Mit Standardwerten fortfahren", "", step("continue_standard")));
+      out.push(b("Sitzung abbrechen", "danger", step("abort")));
+      break;
+    case "echo_check":
+      if (!c.measuring) out.push(b("Echo-Testton abspielen", "primary", step("begin")));
+      else out.push(b("Echo-Prüfung läuft …", "primary", null, true));
+      out.push(b("Schritt überspringen (Standardwert)", "", step("skip_step")));
+      out.push(b("Mit Standardwerten fortfahren", "", step("continue_standard")));
+      out.push(b("Sitzung abbrechen", "danger", step("abort")));
+      break;
+    case "gate_evaluation":
+      out.push(b("Mit Standardwerten fortfahren", "", step("continue_standard")));
+      out.push(b("Sitzung abbrechen", "danger", step("abort")));
+      break;
+    case "review":
+      out.push(b("Ausgewählte Einstellungen nur für diese Sitzung übernehmen", "primary", () => applySelected("session_only")));
+      out.push(b("Ausgewählte Einstellungen im Profil speichern (Opt-in)", "ok", () => applySelected("save_opt_in"), !c.save_opt_in));
+      out.push(b("Grundrauschen erneut", "", reopen("noise_floor")));
+      out.push(b("Sprachpegel erneut", "", reopen("speech_level")));
+      out.push(b("Sprechtempo erneut", "", reopen("tempo")));
+      out.push(b("Phrasen erneut", "", reopen("phrase_review")));
+      out.push(b("Echo-Prüfung erneut", "", reopen("echo_check")));
+      out.push(b("Sitzung verwerfen", "danger", step("abort")));
+      break;
+    case "failed":
+      out.push(b("Schritt wiederholen", "primary", step("retry")));
+      out.push(b("Schritt überspringen (Standardwert)", "", step("skip_step")));
+      out.push(b("Mit Standardwerten fortfahren", "", step("continue_standard")));
+      out.push(b("Sitzung abbrechen", "danger", step("abort")));
+      break;
+    case "applied":
+      out.push(b("Fertig – neue Kalibrierung", "primary", () => act("DELETE", "/api/engine/calibration/session")));
+      break;
+    default:
+      out.push(b("Sitzung abbrechen", "danger", step("abort")));
+  }
+  return out;
+}
+
+function render() {
+  const c = state.cal;
+  $("connPill").textContent = state.online ? "Engine: verbunden" : "Engine: nicht erreichbar";
+  if (!c) {
+    $("sessionState").textContent = state.online ? "Status wird geladen …" : "Die Sprach-Engine ist nicht erreichbar. Kalibrierung und Akustik-Test brauchen die Engine, aber kein LLM.";
+    if (state.err) { $("errorBar").hidden = false; $("errorBar").textContent = state.err; }
+    return;
+  }
+  $("phasePill").textContent = "Status: " + (c.status_text || c.status);
+  $("disclaimerBar").textContent = c.disclaimer || "Kalibrierung ist eine Komfort- und Qualitätsfunktion, keine Authentisierung.";
+  $("aecBar").hidden = !!c.aec_active;
+  $("errorBar").hidden = !(state.err || c.error);
+  $("errorBar").textContent = state.err || (c.error ? (c.error.message + " (" + c.error.code + ")") : "");
+  const warnings = [];
+  if (c.stored_warning) warnings.push(c.stored_warning);
+  if (c.drift) warnings.push(c.drift_text || "Der Mikrofonpegel hat den ±3-dB-Korridor verlassen. Bitte neu kalibrieren.");
+  $("warningBar").hidden = warnings.length === 0;
+  $("warningBar").textContent = warnings.join(" ");
+  const restartMsg = c.pre_roll_hint || (c.last_apply && c.last_apply.pre_roll_restart_required ? "Eine geänderte Pre-Roll-Länge wird nach einem Neustart der Sprach-Engine wirksam." : "");
+  $("restartBar").hidden = !restartMsg;
+  $("restartBar").textContent = restartMsg;
+  $("deviceLine").textContent = "Mikrofon: " + (c.device_name || "unbekannt") + " · Echo-Modus: " + (c.echo_mode || "–");
+  $("profileLine").textContent = "Aktives Profil: " + (c.active_profile ? c.active_profile.profile_id : "Standard") + (c.profile_saved ? " · gespeichertes Profil vorhanden" : " · kein gespeichertes Profil");
+
+  const list = $("stepList"); list.textContent = "";
+  const labels = { consent: "1 · Einwilligung", noise_floor: "2 · Grundrauschen", speech_level: "3 · Sprachpegel", tempo: "4 · Sprechtempo", phrase_review: "5 · Phrasen", echo_check: "6 · Echo-Prüfung", review: "7 · Prüfung" };
+  (c.steps || []).forEach((s, i) => {
+    const cls = (c.session_active && i + 1 === c.step_index) ? "active" : (!c.session_active || i + 1 < c.step_index ? "done" : "");
+    list.appendChild(el("li", { class: cls, "aria-current": cls === "active" ? "step" : null }, labels[s] || s));
+  });
+
+  const active = !!c.session_active;
+  $("consentBox").hidden = active;
+  $("sessionBox").hidden = !active;
+  if (!active) {
+    $("btnStart").disabled = state.busy || !$("consentChk").checked || !c.can_start;
+    $("btnStandard").disabled = state.busy || !$("consentChk").checked || !c.can_start;
+    $("startBlockHint").textContent = c.start_blocked_reason || (!c.aec_active ? "AEC ist nicht aktiv." : "");
+    $("sessionState").textContent = c.status_text + (c.phase === "applied" ? " – Kalibrierung abgeschlossen." : c.phase === "cancelled" ? " – Sitzung abgebrochen, Einstellungen unverändert." : "");
+  } else {
+    $("sessionState").textContent = "Kalibrierung läuft – Assistent hört nicht auf Befehle · " + (PHASE_LABEL[c.phase] || c.phase) + (c.standard_path ? " · Standardwert-Pfad aktiv" : "");
+    $("stepHint").textContent = STEP_HINT[c.phase] || "";
+    $("measureBar").hidden = !c.measuring;
+    $("measureText").hidden = !c.measuring;
+    if (c.measuring) {
+      const target = Math.max(1, c.duration_target_ms || 1);
+      const pct = Math.max(0, Math.min(100, 100 * (1 - (c.measure_remaining_ms || 0) / target)));
+      $("measureFill").style.width = pct.toFixed(0) + "%";
+      $("measureText").textContent = "Messfenster: noch " + ((c.measure_remaining_ms || 0) / 1000).toFixed(1) + " s (Länge " + (target / 1000).toFixed(1) + " s)";
+    }
+    $("measureNote").hidden = !c.measure_note;
+    $("measureNote").textContent = c.measure_note || "";
+    const noiseWarn = [];
+    if (c.noise_class === "limited" && !c.measuring) noiseWarn.push("Grundrauschmessung eingeschränkt geeignet (statistische Auffälligkeit; Ziel 6 dB, weitere Warnschwelle 9 dB, experimentell). " + (c.noise_warning_available ? "Du kannst mit Hinweis fortfahren oder erneut messen." : "Mit Bestätigung fortgesetzt."));
+    if (c.noise_warning) noiseWarn.push("Hinweis bestätigt: Die Kalibrierung läuft mit eingeschränkt geeigneter Rauschmessung weiter.");
+    $("noiseWarnBar").hidden = noiseWarn.length === 0;
+    $("noiseWarnBar").textContent = noiseWarn.join(" ");
+    const live = c.live;
+    const lg = $("liveGrid"); lg.hidden = !live; lg.textContent = "";
+    if (live) {
+      lg.appendChild(metric("Pegel", fmt(live.frame_db) + " dBFS"));
+      lg.appendChild(metric("Schwelle", fmt(live.threshold_db) + " dBFS"));
+      lg.appendChild(metric("Rauschreferenz", fmt(live.noise_ref_dbfs) + " dBFS"));
+      lg.appendChild(metric("Spitzenpegel", fmt(live.peak_dbfs) + " dBFS"));
+      lg.appendChild(metric("Sprache (VAD)", live.speech_active ? "aktiv" : (live.voiced ? "ähnlich, unter Schwelle" : "nein")));
+      lg.appendChild(metric("Sprachanteil", fmt((live.speech_ratio || 0) * 100, 0) + " %"));
+      lg.appendChild(metric("Clipping", live.clipping ? "ja – bitte leiser" : "nein"));
+      lg.appendChild(metric("Messzeit", (live.elapsed_ms / 1000).toFixed(1) + " s"));
+      lg.appendChild(metric("Pre-AEC (roh)", live.pre_aec_dbfs !== null && live.pre_aec_dbfs !== undefined ? fmt(live.pre_aec_dbfs) + " dBFS" : "–"));
+      lg.appendChild(metric("Post-AEC", live.post_aec_dbfs !== null && live.post_aec_dbfs !== undefined ? fmt(live.post_aec_dbfs) + " dBFS" : "–"));
+      lg.appendChild(metric("Delta Pre/Post-AEC", live.pre_post_delta_db !== null && live.pre_post_delta_db !== undefined ? fmt(live.pre_post_delta_db) + " dB" : "–"));
+      lg.appendChild(metric("Pegelauffällige Frames (live, technisch + relativ)", live.dropouts !== undefined && live.dropouts !== null ? String(live.dropouts) : "–"));
+    }
+    const si = c.signal_integrity;
+    $("noiseDiagBox").hidden = !si;
+    const nd = $("noiseDiag"); nd.textContent = "";
+    if (si) {
+      const pct = (v) => fmt((v || 0) * 100, 1) + " %";
+      nd.appendChild(metric("Run-ID", c.measure_run_id || si.run_id || "–"));
+      nd.appendChild(metric("p10 / p50 / p90 (alle Frames, Untergrenze −140)", fmt(si.p10_dbfs) + " / " + fmt(si.p50_dbfs) + " / " + fmt(si.p90_dbfs) + " dBFS"));
+      nd.appendChild(metric("Aktiver Median (Referenz)", si.active_reference_valid === false ? "nicht aussagekräftig (zu wenige Frames ≥ −120 dBFS)" : fmt(si.active_median_dbfs) + " dBFS"));
+      nd.appendChild(metric("Aktive Frames", si.active_frames + " Frames · " + pct(si.active_ratio) + " (≥ −120 dBFS, nicht null)"));
+      nd.appendChild(metric("Numerische Untergrenze (−140 dBFS)", si.frames_at_floor + " Frames"));
+      nd.appendChild(metric("Echte digitale Nullwerte", si.zero_frames + " Frames · " + pct(si.zero_ratio) + " · " + si.zero_ms + " ms"));
+      nd.appendChild(metric("Nahezu stumm (< −120 dBFS)", si.near_silent_frames + " Frames · " + pct(si.near_silent_ratio) + " · " + si.near_silent_ms + " ms"));
+      nd.appendChild(metric("Absolut still (Null + nahezu stumm)", si.silent_frames + " Frames · " + pct(si.silent_ratio) + " · " + si.silent_ms + " ms · längste " + si.longest_silent_ms + " ms"));
+      nd.appendChild(metric("Relative Pegelabfälle (statistisch, keine Unterbrechung)", si.quiet_frames + " Frames · " + pct(si.quiet_ratio) + " · " + si.quiet_ms + " ms"));
+      nd.appendChild(metric("Pre-AEC (Median)", fmt(si.pre_aec_p50_dbfs) + " dBFS"));
+      nd.appendChild(metric("Post-AEC (Median)", fmt(si.post_aec_p50_dbfs) + " dBFS"));
+      nd.appendChild(metric("Delta Pre/Post-AEC", "Mittel " + fmt(si.pre_post_delta_mean_db) + " dB · min " + fmt(si.pre_post_delta_min_db) + " · max " + fmt(si.pre_post_delta_max_db)));
+      nd.appendChild(metric("Technische Signalunterbrechungen (fehlend + still)", si.interruption_frames + " Frames · " + pct(si.interruption_ratio) + " · " + si.interruption_ms + " ms · längste " + si.longest_interruption_ms + " ms"));
+      nd.appendChild(metric("Fehlende Frames", si.missing_frames + " Frames · " + si.missing_ms + " ms (empfangen " + si.received_frames + " von " + si.expected_frames + ")"));
+      nd.appendChild(metric("Ausgefallene Frames (Null + nahezu stumm)", si.dropout_frames + " Frames · " + pct(si.dropout_ratio) + " · " + si.dropout_ms + " ms · längste " + si.longest_dropout_ms + " ms"));
+      nd.appendChild(metric("Audiofehler (CPAL) im Messlauf", String(si.audio_errors !== undefined && si.audio_errors !== null ? si.audio_errors : 0)));
+    }
+    const fb = $("feedbackBox"); fb.textContent = "";
+    (c.feedback || []).forEach((f) => {
+      const fm = GATE_LABEL[f.gate];
+      const name = fm ? fm[0] : (f.gate || "");
+      const isWarn = STATISTICAL_GATES.has(f.gate) && c.noise_class === "limited";
+      const label = f.passed === false ? (isWarn ? "Hinweis" : "Nicht bestanden") : "Hinweis";
+      fb.appendChild(el("div", { class: "banner " + (f.passed === false ? (isWarn ? "warn" : "bad") : "ok"), role: "status" }, el("strong", { text: label + (name ? " – " + name : "") + ": " }), f.message || ""));
+    });
+    const gates = c.gates || [];
+    $("gatesTitle").hidden = gates.length === 0;
+    const gb = $("gatesBox"); gb.textContent = "";
+    gates.forEach((g) => {
+      const gm = GATE_LABEL[g.id] || [g.id, "", 1];
+      const unit = gm[1] ? " " + gm[1] : "";
+      let detail = "";
+      if (g.value !== undefined && g.value !== null) {
+        detail = "Wert: " + fmt(g.value, gm[2]) + unit;
+        if (g.min !== undefined && g.min !== null) detail += " · Soll: mindestens " + fmt(g.min, gm[2]) + unit;
+        if (g.max !== undefined && g.max !== null) detail += (STATISTICAL_GATES.has(g.id) ? " · Ziel: höchstens " : " · Soll: höchstens ") + fmt(g.max, gm[2]) + unit;
+        if (g.warn_max !== undefined && g.warn_max !== null) detail += " · weitere Warnschwelle: " + fmt(g.warn_max, gm[2]) + unit;
+      }
+      const isWarn = STATISTICAL_GATES.has(g.id) && !g.passed && c.noise_class === "limited";
+      const tagClass = g.passed ? "pass" : (isWarn ? "warn" : "fail");
+      const tagText = g.passed ? "Bestanden" : (isWarn ? "Hinweis" : "Nicht bestanden");
+      gb.appendChild(el("div", { class: "gate" },
+        el("span", { class: "tag " + tagClass, text: tagText }),
+        el("div", null, el("strong", { text: gm[0] }), el("div", { class: "hint", text: detail }))
+      ));
+    });
+    const review = $("reviewBox"); review.hidden = c.phase !== "review" || !c.diff || c.diff.length === 0;
+    if (!review.hidden) {
+      const tbody = $("diffTable").querySelector("tbody"); tbody.textContent = "";
+      c.diff.forEach((r) => tbody.appendChild(el("tr", null, el("td", { text: r.label }), el("td", { class: "num", text: r.current }), el("td", { class: "num", text: r.proposal }), el("td", { class: "num", text: r.default }))));
+      const sel = $("reviewSelect"); sel.textContent = "";
+      (c.summary || []).filter((row) => row.step !== "phrases" || !(c.skipped_steps || []).includes("phrase_review")).forEach((row) => {
+        const checkable = row.status === "adopted" || row.status === "warning";
+        const cb = el("input", { type: "checkbox", value: row.step, id: "adopt_" + row.step, disabled: !checkable });
+        cb.checked = checkable;
+        sel.appendChild(el("label", { for: "adopt_" + row.step }, cb, el("span", null, el("strong", { text: row.label + ": " }), row.text)));
+      });
+    }
+    const sa = $("sessionActions"); sa.textContent = "";
+    actionButtons(c).forEach((btn) => sa.appendChild(btn));
+  }
+  const sumBox = $("summaryBox"); const rows = c.summary || [];
+  const showSummary = rows.length > 0 && (active || c.phase === "applied" || rows.some((r) => r.status === "adopted" || r.status === "skipped"));
+  sumBox.hidden = !showSummary;
+  const sumRows = $("summaryRows"); sumRows.textContent = "";
+  if (showSummary) rows.forEach((row) => {
+    const cls = row.status === "adopted" ? "ok" : (row.status === "warning" ? "warn" : "");
+    sumRows.appendChild(el("div", { class: "metric" }, el("label", { text: row.label + " · " + row.status }), el("strong", { class: cls, style: "font-size:13px;font-weight:500", text: row.text })));
+  });
+  const manage = $("manageActions"); manage.textContent = "";
+  const mgrDisabled = state.busy || active;
+  manage.appendChild(el("button", { disabled: state.busy, onclick: () => { if (confirm("Nur die persönliche Sitzungskalibrierung verwerfen? Gespeichertes Profil oder Standardwerte werden wiederhergestellt.")) act("POST", "/api/engine/calibration/reset", { scope: "session", confirm: false }); }, text: "Persönliche Sitzungskalibrierung zurücksetzen" }));
+  manage.appendChild(el("button", { disabled: mgrDisabled, onclick: () => { if (confirm("Alles auf Standard zurücksetzen und gespeichertes Kalibrierprofil löschen?")) act("POST", "/api/engine/calibration/reset", { scope: "all", confirm: true }); }, text: "Alles auf Standard zurücksetzen" }));
+  manage.appendChild(el("button", { disabled: mgrDisabled || !c.profile_saved, onclick: () => { if (confirm("Gespeichertes Kalibrierprofil löschen?")) act("DELETE", "/api/engine/calibration/profile?confirm=true"); }, text: "Gespeichertes Profil löschen" }));
+  manage.appendChild(el("button", { disabled: mgrDisabled || (!active && c.phase !== "applied"), onclick: () => act("DELETE", "/api/engine/calibration/session"), text: "Sitzung verwerfen" }));
+  $("manageHint").textContent = c.reset_message || "„Alles auf Standard“ und „Profil löschen“ fragen vorher nach. Eine laufende Sitzung bitte zuerst abbrechen.";
+
+  const a = c.acoustic;
+  const aState = $("acousticState");
+  const aCls = a.active ? "" : (a.outcome === "error" ? "bad" : (a.passed === true ? "ok" : (a.passed === false ? "warn" : "")));
+  aState.className = "banner " + aCls;
+  let head = (ACOUSTIC_PHASE[a.phase] || a.phase || "Bereit");
+  if (a.active) head += " · " + (a.label || "");
+  if (!a.active && a.test_id) head = (a.label || a.test_id) + " · " + (ACOUSTIC_PHASE[a.phase] || a.phase);
+  const parts = [head, a.reason || ""];
+  if (a.outcome && a.passed !== null && a.passed !== undefined) parts.push(a.passed ? "Ergebnis entspricht der Erwartung (bestanden)." : "Ergebnis entspricht nicht der Erwartung (nicht bestanden).");
+  aState.textContent = parts.filter(Boolean).join(" · ");
+  $("acousticBar").hidden = !a.active;
+  if (a.active) {
+    const total = Math.max(1, (a.deadline_ms || 0) - (a.started_ms || 0));
+    const left = Math.max(0, (a.deadline_ms || 0) - Date.now());
+    $("acousticFill").style.width = Math.max(0, Math.min(100, 100 * (1 - left / total))).toFixed(0) + "%";
+  }
+  const visible = !!(a.active || a.outcome);
+  const ag = $("acousticGrid"); ag.hidden = !visible; ag.textContent = "";
+  if (!ag.hidden) {
+    const gLabel = GUARD_LABEL[a.guard_decision] || a.guard_decision || "–";
+    const cand = a.last_candidate;
+    const hasCand = !!(cand && cand.residual_dbfs !== undefined && cand.decision);
+    const outcomeText = a.outcome === "accepted" ? "Unterbrechung akzeptiert" : a.outcome === "no_barge" ? "keine Unterbrechung" : a.outcome === "aborted" ? "Abgebrochen" : a.outcome === "error" ? "Fehler" : "läuft …";
+    ag.appendChild(metric("Test", a.label || a.test_id || "–"));
+    ag.appendChild(metric("Test-ID / Lauf-ID", (a.test_id || "–") + (a.run_id ? " · " + a.run_id : "")));
+    ag.appendChild(metric("Erwartung", a.expected === "barge" ? "Unterbrechung erwartet" : a.expected === "no_barge" ? "keine Unterbrechung erwartet" : "–"));
+    ag.appendChild(metric("Quelle", a.source === "fixture" ? "vorberechnetes Audio" : "echtes TTS"));
+    ag.appendChild(metric("Ausgabe", a.provider || "–"));
+    ag.appendChild(metric("Ergebnis", outcomeText + (a.passed === true ? " · bestanden" : a.passed === false ? " · nicht bestanden" : "")));
+    ag.appendChild(metric("Beendet durch", END_LABEL[a.ended_by] || a.ended_by || "–"));
+    ag.appendChild(metric("Echo-Guard", gLabel));
+    ag.appendChild(metric("Echo-Guard (Sprechversuch)", hasCand ? (GUARD_LABEL[cand.decision] || cand.decision) + (cand.at_ms !== undefined ? " nach " + (cand.at_ms / 1000).toFixed(2) + " s" : "") + (cand.tail_guard ? " · Nachlauf-Schutz" : "") : "–"));
+    ag.appendChild(metric("Erkannte Sprache", a.speech_detected ? ("ja" + (a.speech_vad_max !== null && a.speech_vad_max !== undefined ? " · VAD max " + fmt(a.speech_vad_max * 100, 0) + " %" : "") + (a.speech_peak_raw_dbfs !== null && a.speech_peak_raw_dbfs !== undefined ? " · Roh max " + fmt(a.speech_peak_raw_dbfs) + " dBFS" : "")) : "nein"));
+    ag.appendChild(metric("Abstand zur Akzeptanzschwelle", hasCand ? (cand.margin_db < 0 ? "−" + fmt(Math.abs(cand.margin_db)) + " dB unter der Schwelle" : "+" + fmt(Math.abs(cand.margin_db)) + " dB über der Schwelle") : "–"));
+    ag.appendChild(metric("Residual (Sprechversuch)", hasCand ? fmt(cand.residual_dbfs) + " dBFS" : "–"));
+    ag.appendChild(metric("Akzeptanzschwelle", hasCand ? fmt(cand.threshold_dbfs) + " dBFS" : "–"));
+    ag.appendChild(metric("VAD (Sprache)", a.live_vad_speech ? ("Sprache erkannt" + (a.live_vad_probability !== null && a.live_vad_probability !== undefined ? " (" + fmt(a.live_vad_probability * 100, 0) + " %)" : "")) : (a.live_vad_probability !== null && a.live_vad_probability !== undefined ? "keine Sprache (" + fmt(a.live_vad_probability * 100, 0) + " %)" : "–")));
+    ag.appendChild(metric("Mikrofonpegel (roh)", a.live_raw_dbfs !== null && a.live_raw_dbfs !== undefined ? fmt(a.live_raw_dbfs) + " dBFS" : "–"));
+    ag.appendChild(metric("Restpegel (AEC)", a.live_residual_dbfs !== null && a.live_residual_dbfs !== undefined ? fmt(a.live_residual_dbfs) + " dBFS" : "–"));
+    ag.appendChild(metric("Echo-Referenz", a.live_reference_active ? "aktiv" + (a.live_reference_dbfs !== null && a.live_reference_dbfs !== undefined ? " (" + fmt(a.live_reference_dbfs) + " dBFS)" : "") : (a.playback_done || a.outcome ? "inaktiv" : "–")));
+    ag.appendChild(metric("Akzeptanz", a.active ? "läuft …" : (a.outcome || "–")));
+    ag.appendChild(metric("Gesamtdauer", ((a.elapsed_ms || 0) / 1000).toFixed(1) + " s"));
+    ag.appendChild(metric("TTS-Vorbereitung", ((a.prepare_ms || 0) / 1000).toFixed(1) + " s"));
+    ag.appendChild(metric("Testfenster", ((a.window_ms || 0) / 1000).toFixed(1) + " s"));
+    ag.appendChild(metric("TTS-Länge", a.played_ms !== null && a.played_ms !== undefined ? (a.played_ms / 1000).toFixed(1) + " s" : "–"));
+    ag.appendChild(metric("Zeit", ((a.elapsed_ms || 0) / 1000).toFixed(1) + " s / Timeout " + ((a.timeout_ms || 0) / 1000).toFixed(0) + " s ab Wiedergabebeginn"));
+    if (a.recognized) ag.appendChild(metric("Erkannt", a.recognized));
+    if (!a.active && a.rejection_reason) {
+      ag.appendChild(el("div", { class: "banner warn", style: "grid-column:1/-1", role: "status", text: "Ablehnungsgrund: " + a.rejection_reason }));
+    }
+  }
+  const at = $("acousticTail");
+  const tailVisible = visible && a.final_raw_dbfs !== null && a.final_raw_dbfs !== undefined;
+  $("acousticTailTitle").hidden = !tailVisible;
+  at.hidden = !tailVisible;
+  at.textContent = "";
+  if (tailVisible) {
+    at.appendChild(metric("Rohpegel (Nachlauf)", fmt(a.final_raw_dbfs) + " dBFS"));
+    at.appendChild(metric("Restpegel AEC (Nachlauf)", a.final_residual_dbfs !== null && a.final_residual_dbfs !== undefined ? fmt(a.final_residual_dbfs) + " dBFS" : "–"));
+    at.appendChild(metric("Echo-Referenz (Nachlauf)", a.final_reference_active ? "aktiv" : "inaktiv" + (a.final_reference_dbfs !== null && a.final_reference_dbfs !== undefined ? " (" + fmt(a.final_reference_dbfs) + " dBFS)" : "")));
+    at.appendChild(metric("Sprache (Nachlauf)", a.final_vad_speech ? ("erkannt" + (a.final_vad_probability !== null && a.final_vad_probability !== undefined ? " (" + fmt(a.final_vad_probability * 100, 0) + " %)" : "")) : "nein"));
+    at.appendChild(metric("Echo-Guard (Nachlauf)", GUARD_LABEL[a.final_guard_decision] || a.final_guard_decision || "–"));
+  }
+  if (a.cue) ag.appendChild(el("div", { class: "hint", style: "grid-column:1/-1", text: "Hinweis: " + (a.instruction || "") }));
+  const aa = $("acousticActions"); aa.textContent = "";
+  if (a.active) {
+    aa.appendChild(el("button", { class: "danger", disabled: state.busy, onclick: () => act("POST", "/api/engine/calibration/acoustic-test/abort", {}), text: "Test abbrechen" }));
+    if (a.cue) aa.appendChild(el("span", { class: "hint", text: "Jetzt sagen: „" + a.cue + "“" }));
+  } else {
+    aa.appendChild(el("span", { class: "hint", text: active ? "Während einer Kalibrierungssitzung ist der Testmodus pausiert." : (!c.can_start && c.start_blocked_reason ? c.start_blocked_reason : "Einzelnen Test unten starten. Dauer je Test höchstens " + ((a.timeout_ms || 15000) / 1000).toFixed(0) + " s.") }));
+  }
+  const pl = $("presetList"); pl.textContent = "";
+  (c.presets || []).forEach((p) => {
+    const fixed = (c.fixtures || []).includes(p.id);
+    const blocked = active || a.active || !c.can_start || state.busy;
+    pl.appendChild(el("div", { class: "preset" },
+      el("div", { class: "txt" },
+        el("strong", { text: p.label }),
+        el("div", { class: "hint", text: p.instruction }),
+        el("div", { class: "hint", text: "Erwartung: " + (p.expected === "barge" ? "Unterbrechung" : "keine Unterbrechung") + " · Timeout " + ((p.timeout_ms || 0) / 1000).toFixed(0) + " s" + (p.cue ? " · Ansage: „" + p.cue + "“" : "") })
+      ),
+      el("div", { class: "row" },
+        el("button", { class: "primary", disabled: blocked, onclick: () => act("POST", "/api/engine/calibration/acoustic-test", { preset: p.id, source: "tts" }), text: "Test starten (TTS)" }),
+        el("button", { disabled: blocked || !fixed, title: fixed ? "Vorberechnetes Audio verwenden (reproduzierbarer Regressionstest)" : "Für diesen Test ist kein vorberechnetes Audio vorhanden", onclick: () => act("POST", "/api/engine/calibration/acoustic-test", { preset: p.id, source: "fixture" }), text: "Fixture" })
+      )
+    ));
+  });
+}
+
+$("consentChk").addEventListener("change", render);
+$("btnStart").addEventListener("click", () => act("POST", "/api/engine/calibration/session", { consent: $("consentChk").checked, save_opt_in: $("optInChk").checked, use_standard_phrases: $("stdPhrasesChk").checked }));
+$("btnStandard").addEventListener("click", startStandard);
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 700);
+</script>
+</body>
+</html>

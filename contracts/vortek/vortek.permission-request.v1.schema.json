@@ -1,0 +1,246 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://norvak.local/schemas/vortek.permission-request.v1.schema.json",
+  "title": "Vortek Permission Request v1",
+  "description": "Anfrage der Action Engine an die Policy Engine. Enthaelt Digests und Kontext, keine Secrets.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "document_type",
+    "request_id",
+    "trace",
+    "subject",
+    "action",
+    "parameters",
+    "data",
+    "context",
+    "requested_at_utc"
+  ],
+  "properties": {
+    "schema": {
+      "const": "vortek.permission.v1"
+    },
+    "document_type": {
+      "const": "permission_request"
+    },
+    "request_id": {
+      "type": "string",
+      "pattern": "^req_[0-9a-f]{8,32}$"
+    },
+    "trace": {
+      "$ref": "#/$defs/trace"
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actor",
+        "session_id",
+        "device_id",
+        "component",
+        "trust_zone"
+      ],
+      "properties": {
+        "actor": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{1,31}$"
+        },
+        "session_id": {
+          "type": "string",
+          "pattern": "^ses_[0-9a-f]{8,32}$"
+        },
+        "device_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "component": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "trust_zone": {
+          "enum": [
+            "local_process",
+            "local_ui",
+            "voice",
+            "remote_device",
+            "external_provider"
+          ]
+        },
+        "max_risk_tier": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        }
+      }
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action_id",
+        "action_version",
+        "descriptor_sha256",
+        "effect_class",
+        "risk_tier"
+      ],
+      "properties": {
+        "action_id": {
+          "$ref": "#/$defs/actionId"
+        },
+        "action_version": {
+          "$ref": "#/$defs/semver"
+        },
+        "descriptor_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "effect_class": {
+          "enum": [
+            "read_only",
+            "write",
+            "system_change"
+          ]
+        },
+        "risk_tier": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        }
+      }
+    },
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "digest"
+      ],
+      "properties": {
+        "digest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 240
+        }
+      }
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "classification",
+        "external_transfer_requested"
+      ],
+      "properties": {
+        "classification": {
+          "enum": [
+            "public_technical",
+            "system_telemetry",
+            "system_control",
+            "memory_local",
+            "sensitive_personal"
+          ]
+        },
+        "external_transfer_requested": {
+          "type": "boolean"
+        },
+        "provider_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,47}$"
+        }
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "power_profile",
+        "connectivity_mode"
+      ],
+      "properties": {
+        "power_profile": {
+          "enum": [
+            "dormant",
+            "eco",
+            "active",
+            "gaming"
+          ]
+        },
+        "connectivity_mode": {
+          "enum": [
+            "offline",
+            "local",
+            "hybrid",
+            "online",
+            "unknown"
+          ]
+        },
+        "overlay_learning": {
+          "type": "boolean"
+        },
+        "gaming_detected": {
+          "type": "boolean"
+        }
+      }
+    },
+    "requested_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "$defs": {
+    "actionId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "trace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "trace_id",
+        "span_id",
+        "correlation_id",
+        "session_id",
+        "cascade_depth"
+      ],
+      "properties": {
+        "trace_id": {
+          "type": "string",
+          "pattern": "^tr_[0-9a-f]{8,32}$"
+        },
+        "span_id": {
+          "type": "string",
+          "pattern": "^sp_[0-9a-f]{4,16}$"
+        },
+        "correlation_id": {
+          "type": "string",
+          "pattern": "^cor_[0-9a-f]{8,32}$"
+        },
+        "session_id": {
+          "type": "string",
+          "pattern": "^ses_[0-9a-f]{8,32}$"
+        },
+        "device_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "cascade_depth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        }
+      }
+    }
+  }
+}

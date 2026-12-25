@@ -1,0 +1,14 @@
+{
+  "schema": "vortek.signature-envelope.v1",
+  "document_type": "vortek.manifest-catalog-signature",
+  "canonicalization": "rfc8785",
+  "alg": "Ed25519",
+  "key_id": "kid_fK_5Pq8n8klJZq5mqBmIeTwLrqaRsR5vvjVKPBKAdrI",
+  "publisher_id": "norvak-local",
+  "manifest_version": "0.2.0",
+  "catalog_version": "0.2.0",
+  "manifest_sha256": "ffa89a763de399af3b6466a60a649b9ef4fa06131ec722b967053a229dee8cd9",
+  "catalog_sha256": "454858f4b5aac0f8b89cd720651693e2e6adcf7172dbc4465afdb7716bee9a10",
+  "issued_at_utc": "2026-12-20T12:00:00Z",
+  "signature": "eMaE1tojqaEQ7sxevrd02biEdcjMzPYISZxVcWmMjkDhFE2Mv5Vk2Uc0sG5ZojsretDgHX_5v5aeAgDZTprhCQ"
+}

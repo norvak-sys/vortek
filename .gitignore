@@ -1,0 +1,52 @@
+# Build-Ausgaben und Abhängigkeiten
+target/
+voice-engine/target-*/
+node_modules/
+dist/
+__pycache__/
+*.pyc
+
+# Laufzeitdaten, Logs und lokale Zugangsdaten
+ferrum-core/logs/
+logs/
+*.log
+.env
+.env.*
+!.env.example
+keys.json
+usage.json
+gateway-token
+ui-config.js
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Heruntergeladene fremde Forschungs-Repositories (nicht Teil des Projekts)
+research/
+
+# Temporäre Dateien und Build-Hilfsartefakte
+docs/_u02_*
+*.tmp
+*.bak
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+
+# Editor und Betriebssystem
+.DS_Store
+Thumbs.db
+
+# Python-Cache
+__pycache__/
+*.pyc
+
+# V06A-HF02: generated voice-clone audio stays local (personal voice derivatives)
+ergebnisse/v06a_hf02/**/*.wav
+
+# HF02: lokale Live-Log-Sicherung (persoenliche Pfade, nicht committen)
+ergebnisse/v06b_hf02/live_backup/
+.venv/

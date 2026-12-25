@@ -1,0 +1,8 @@
+# FERRUM Voice Engine V01 · Python-Sidecar-Abhaengigkeiten (gepinnt)
+# Installation in eine lokale venv ausserhalb des Repos, z. B.:
+#   py -3.12 -m venv %USERPROFILE%\.ferrum\voice-venv
+#   %USERPROFILE%\.ferrum\voice-venv\Scripts\python.exe -m pip install -r voice-engine\requirements.txt
+# Geprueft in der Cloud mit CPython 3.12 (Linux x86_64), sherpa-onnx 2.0.4, piper-tts 1.9.2.
+sherpa-onnx==2.0.4
+piper-tts==1.9.2
+numpy==2.5.5

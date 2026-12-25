@@ -1,0 +1,64 @@
+# FERRUM gateway OPT-IN HYBRID configuration (local Ollama + NVIDIA NIM).
+#
+# Local inference is the default. Complex, non-sensitive requests may go to
+# NVIDIA NIM only because cloud_opt_in = true is set explicitly AND the client
+# sends the per-request data sharing consent "allow_cloud_context": true.
+# Without that consent complex requests stay local (HTTP 503 if no local
+# provider exists). Sensitive content and local system commands stay local.
+# A local failure never falls back to the cloud. Never put API keys in this file.
+#
+# Local provider: start Ollama and make sure the model exists, for example
+#   ollama pull ferrum-qwen:4b
+# NVIDIA key: set NVIDIA_API_KEY or store it with
+#   ferrum-gateway key set nvidia-nim
+
+[server]
+bind = "127.0.0.1"
+port = 8787
+max_request_bytes = 1048576
+request_timeout_ms = 60000
+request_budget_ms = 60000
+audit_log = "logs/ferrum-audit-hybrid.jsonl"
+allowed_origin = "http://127.0.0.1:3000"
+default_model = "ferrum-qwen:4b"
+provider_cooldown_ms = 60000
+slow_threshold_ms = 1000
+circuit_failure_threshold = 3
+daily_token_limit = 100000
+daily_request_limit = 100
+approval_ttl_ms = 30000
+
+[auth]
+token_env = "FERRUM_GATEWAY_TOKEN"
+
+[routing]
+mode = "hybrid"
+cloud_opt_in = true
+
+# Local Ollama (loopback OpenAI-compatible endpoint, no key required).
+[[providers]]
+name = "local-ollama"
+kind = "openai_compatible"
+base_url = "http://127.0.0.1:11434/v1"
+model = "ferrum-qwen:4b"
+timeout_ms = 30000
+
+# Optional NVIDIA cloud provider. Only used in HYBRID for complex,
+# non-sensitive tasks with allow_cloud_context=true or for an explicit cloud
+# model request with allow_cloud_context=true; not as a fallback after a local
+# failure.
+[[providers]]
+name = "nvidia-nim"
+kind = "nvidia_nim"
+base_url = "https://integrate.api.nvidia.com/v1"
+model = "nvidia/nemotron-3.5-lightning-30b-a3b"
+# model_env = "NVIDIA_MODEL"
+api_key_env = "NVIDIA_API_KEY"
+timeout_ms = 60000
+enable_thinking = false
+max_tokens = 512
+
+# Sprachpfad /v1/jarvis/ask: zweites Opt-in (docs/VORTEK_VOICE_HYBRID_ROUTING.md)
+# [voice_routing]
+# cloud_opt_in = false
+# cloud_context_pairs = 2

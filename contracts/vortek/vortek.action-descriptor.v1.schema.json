@@ -1,0 +1,349 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://norvak.local/schemas/vortek.action-descriptor.v1.schema.json",
+  "title": "Vortek Action Descriptor v1",
+  "description": "Typisierte, unveraenderliche Beschreibung einer Aktion. Enthaelt keine Berechtigung. CA01 ergaenzt effect_class=unknown (nie ausfuehrbar).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "document_type",
+    "action_id",
+    "version",
+    "display_name",
+    "description",
+    "effect_class",
+    "risk_tier",
+    "approval_requirement",
+    "input_schema",
+    "output_schema",
+    "permissions_required",
+    "data_policy",
+    "resource_requirements",
+    "execution",
+    "prerequisites"
+  ],
+  "properties": {
+    "schema": {
+      "const": "vortek.action.v1"
+    },
+    "document_type": {
+      "const": "action_descriptor"
+    },
+    "action_id": {
+      "$ref": "#/$defs/actionId"
+    },
+    "version": {
+      "$ref": "#/$defs/semver"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400
+    },
+    "effect_class": {
+      "enum": [
+        "read_only",
+        "write",
+        "system_change",
+        "unknown"
+      ]
+    },
+    "risk_tier": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+    },
+    "approval_requirement": {
+      "enum": [
+        "none",
+        "explicit"
+      ]
+    },
+    "input_schema": {
+      "type": "object"
+    },
+    "output_schema": {
+      "type": "object"
+    },
+    "permissions_required": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 120
+      }
+    },
+    "data_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "classification",
+        "external_transfer_allowed",
+        "redaction_required"
+      ],
+      "properties": {
+        "classification": {
+          "enum": [
+            "public_technical",
+            "system_telemetry",
+            "system_control",
+            "memory_local",
+            "sensitive_personal"
+          ]
+        },
+        "external_transfer_allowed": {
+          "type": "boolean"
+        },
+        "redaction_required": {
+          "type": "boolean"
+        }
+      }
+    },
+    "resource_requirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_runtime_ms",
+        "timeout_ms",
+        "cancel_supported",
+        "idempotency",
+        "retry_policy",
+        "concurrency_limit",
+        "resource_class"
+      ],
+      "properties": {
+        "max_runtime_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120000
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120000
+        },
+        "cancel_supported": {
+          "type": "boolean"
+        },
+        "idempotency": {
+          "enum": [
+            "idempotent",
+            "non_idempotent"
+          ]
+        },
+        "retry_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "max_attempts",
+            "backoff_ms",
+            "retry_on"
+          ],
+          "properties": {
+            "max_attempts": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            },
+            "backoff_ms": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5000
+            },
+            "retry_on": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "timeout",
+                  "adapter_unavailable",
+                  "rate_limited",
+                  "telemetry_stale"
+                ]
+              }
+            }
+          }
+        },
+        "concurrency_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "resource_class": {
+          "enum": [
+            "none",
+            "light",
+            "gpu_lease_required"
+          ]
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "adapter_component",
+        "adapter_protocol",
+        "dry_run_supported"
+      ],
+      "properties": {
+        "adapter_component": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "adapter_protocol": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "dry_run_supported": {
+          "type": "boolean"
+        }
+      }
+    },
+    "prerequisites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "ref",
+          "required"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "provider",
+              "sensor",
+              "contract",
+              "os",
+              "config",
+              "resource"
+            ]
+          },
+          "ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "actionId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "effect_class": {
+            "const": "read_only"
+          }
+        },
+        "required": [
+          "effect_class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "risk_tier": {
+            "const": 0
+          },
+          "approval_requirement": {
+            "const": "none"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "effect_class": {
+            "const": "write"
+          }
+        },
+        "required": [
+          "effect_class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "risk_tier": {
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "approval_requirement": {
+            "const": "explicit"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "effect_class": {
+            "const": "system_change"
+          }
+        },
+        "required": [
+          "effect_class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "risk_tier": {
+            "const": 3
+          },
+          "approval_requirement": {
+            "const": "explicit"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "effect_class": {
+            "const": "unknown"
+          }
+        },
+        "required": [
+          "effect_class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "risk_tier": {
+            "const": 3
+          },
+          "approval_requirement": {
+            "const": "explicit"
+          }
+        }
+      }
+    }
+  ]
+}

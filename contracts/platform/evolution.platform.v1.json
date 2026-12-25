@@ -1,0 +1,384 @@
+{
+  "proto": "evolution.platform.v1",
+  "contract_version": "1.0.0",
+  "status": "e06a-baseline",
+  "date": "2026-12-17",
+  "summary": "Sprachneutraler, versionierter gemeinsamer Plattformvertrag für E05–E13 und V05. Erweitert bestehende Verträge (ferrum.integration.v1, ferrum.voice.v1, J04SIG2) additiv ohne Brüche.",
+  "compatibility": {
+    "extends": [
+      "ferrum.integration.v1",
+      "ferrum.voice.v1",
+      "J04SIG2",
+      "e01b-stdio/1"
+    ],
+    "semver_policy": "Additive optionale Felder innerhalb 1.x; brechende Änderungen erfordern proto evolution.platform.v2.",
+    "brand_separation_ref": "contracts/platform/brand.v1.json",
+    "technical_identity_ref": "contracts/platform/technical-identity.v1.json"
+  },
+  "enums": {
+    "power_profiles": ["dormant", "eco", "active", "gaming"],
+    "connectivity_modes": ["offline", "local", "hybrid", "online"],
+    "conversation_states": [
+      "idle",
+      "listening",
+      "thinking",
+      "speaking",
+      "follow_up",
+      "interrupted",
+      "muted"
+    ],
+    "presence_states": [
+      "dormant",
+      "idle",
+      "listening",
+      "thinking",
+      "speaking",
+      "follow_up",
+      "interrupted",
+      "gaming",
+      "offline",
+      "attention_required"
+    ],
+    "device_types": [
+      "windows_hud",
+      "wallpaper_engine",
+      "smartphone_web",
+      "smartphone_android",
+      "nexus_simulated",
+      "nexus_esp32"
+    ],
+    "trust_zones": ["loopback", "lan", "remote_vpn"],
+    "event_trust_levels": [
+      "host_verified",
+      "local_service",
+      "paired_device",
+      "untrusted_external"
+    ],
+    "event_priorities": ["critical", "high", "normal", "low"],
+    "runtime_modes": ["live", "demo", "mock", "offline", "degraded"],
+    "health_states": ["healthy", "degraded", "down", "conflict"],
+    "runtime_kinds": ["rust_bin", "python_service", "external_service", "web_client"],
+    "capability_kinds": ["tool", "skill", "provider", "sensor", "surface", "voice"],
+    "privacy_scopes": ["local_only", "public_opt_in"],
+    "provider_kinds": [
+      "local_gpu",
+      "local_cpu",
+      "online_fcc",
+      "stt",
+      "tts",
+      "wake",
+      "telemetry"
+    ],
+    "workload_kinds": [
+      "gaming",
+      "interactive_llm",
+      "vision_vlm",
+      "background_eval",
+      "background_task",
+      "voice_tts",
+      "agent_build"
+    ],
+    "network_classes": ["none", "local", "external_opt_in"],
+    "lease_states": ["granted", "preempted", "released", "denied", "expired"]
+  },
+  "types": {
+    "TraceContext": {
+      "required": [
+        "trace_id",
+        "span_id",
+        "correlation_id",
+        "session_id",
+        "device_id",
+        "cascade_depth"
+      ],
+      "fields": {
+        "trace_id": { "type": "string", "min_length": 8, "max_length": 64 },
+        "span_id": { "type": "string", "min_length": 4, "max_length": 64 },
+        "parent_span_id": { "type": "string", "optional": true, "max_length": 64 },
+        "correlation_id": { "type": "string", "min_length": 4, "max_length": 64 },
+        "causation_id": { "type": "string", "optional": true, "max_length": 64 },
+        "session_id": { "type": "string", "min_length": 4, "max_length": 64 },
+        "device_id": { "type": "string", "min_length": 3, "max_length": 64 },
+        "cascade_depth": { "type": "integer", "min": 0, "max": 3 }
+      }
+    },
+    "SessionRef": {
+      "required": ["session_id", "created_at_utc", "active_device_id", "channel", "turn_count"],
+      "fields": {
+        "session_id": { "type": "string", "min_length": 4, "max_length": 64 },
+        "created_at_utc": { "type": "string", "format": "iso8601_utc" },
+        "active_device_id": { "type": "string", "min_length": 3, "max_length": 64 },
+        "channel": { "type": "string", "enum": ["text", "voice", "hud", "client_sim", "system"] },
+        "turn_count": { "type": "integer", "min": 0 }
+      }
+    },
+    "DeviceProfile": {
+      "required": [
+        "device_id",
+        "device_type",
+        "display_name",
+        "trust_zone",
+        "max_risk_tier",
+        "capabilities",
+        "connected"
+      ],
+      "invariants": [
+        "device_id ist stabil und getrennt von rotierbaren Schlüsseln/Tokens.",
+        "remote_vpn und nexus_* dürfen niemals max_risk_tier > 2 erhalten."
+      ],
+      "fields": {
+        "device_id": { "type": "string", "min_length": 3, "max_length": 64 },
+        "device_type": { "type": "string", "enum_ref": "device_types" },
+        "display_name": { "type": "string", "min_length": 1, "max_length": 64 },
+        "trust_zone": { "type": "string", "enum_ref": "trust_zones" },
+        "max_risk_tier": { "type": "integer", "min": 0, "max": 3 },
+        "capabilities": { "type": "array", "items": "string" },
+        "connected": { "type": "boolean" },
+        "last_seen_utc": { "type": "string", "format": "iso8601_utc", "optional": true }
+      }
+    },
+    "ComponentDescriptor": {
+      "required": [
+        "component_id",
+        "version",
+        "role",
+        "runtime_kind",
+        "protocol",
+        "mode",
+        "health"
+      ],
+      "fields": {
+        "component_id": { "type": "string", "min_length": 2, "max_length": 64 },
+        "version": { "type": "string", "min_length": 1, "max_length": 32 },
+        "git_commit": { "type": "string", "optional": true, "max_length": 40 },
+        "binary_path": { "type": "string", "optional": true },
+        "role": { "type": "string", "min_length": 2, "max_length": 64 },
+        "runtime_kind": { "type": "string", "enum_ref": "runtime_kinds" },
+        "protocol": { "type": "string", "min_length": 2, "max_length": 64 },
+        "port": { "type": "integer", "optional": true, "min": 1, "max": 65535 },
+        "pid": { "type": "integer", "optional": true, "min": 1 },
+        "mode": { "type": "string", "enum_ref": "runtime_modes" },
+        "health": { "type": "string", "enum_ref": "health_states" },
+        "detail": { "type": "string", "optional": true }
+      }
+    },
+    "EventEnvelope": {
+      "required": [
+        "schema",
+        "schema_version",
+        "event_id",
+        "event_type",
+        "occurred_at_utc",
+        "source_component",
+        "trust_level",
+        "priority",
+        "persist",
+        "trace",
+        "payload"
+      ],
+      "fields": {
+        "schema": { "type": "string", "const": "evolution.platform.v1" },
+        "schema_version": { "type": "integer", "const": 1 },
+        "event_id": { "type": "string", "min_length": 8, "max_length": 64 },
+        "event_type": { "type": "string", "min_length": 3, "max_length": 64 },
+        "occurred_at_utc": { "type": "string", "format": "iso8601_utc" },
+        "expires_at_utc": { "type": "string", "format": "iso8601_utc", "optional": true },
+        "source_component": { "type": "string", "min_length": 2, "max_length": 64 },
+        "trust_level": { "type": "string", "enum_ref": "event_trust_levels" },
+        "priority": { "type": "string", "enum_ref": "event_priorities" },
+        "dedup_key": { "type": "string", "optional": true, "max_length": 128 },
+        "persist": { "type": "boolean" },
+        "trace": { "type": "object", "ref": "TraceContext" },
+        "payload": { "type": "object" }
+      }
+    },
+    "OperatingState": {
+      "required": [
+        "power_profile",
+        "connectivity_mode",
+        "conversation_state",
+        "background_activity",
+        "device_state",
+        "overlays"
+      ],
+      "invariants": [
+        "Die fünf Achsen sind orthogonal und dürfen nicht auf ein einzelnes exklusives Enum reduziert werden.",
+        "power_profile == 'gaming' verbietet overlays.learning == true und erfordert 0 aktive GPU-KI-Leases.",
+        "connectivity_mode == 'offline' verbietet ausgehende Online-Provider-Aufrufe unabhängig vom power_profile."
+      ],
+      "fields": {
+        "power_profile": { "type": "string", "enum_ref": "power_profiles" },
+        "connectivity_mode": { "type": "string", "enum_ref": "connectivity_modes" },
+        "conversation_state": { "type": "string", "enum_ref": "conversation_states" },
+        "background_activity": {
+          "type": "object",
+          "required": [
+            "active_tasks",
+            "active_agents",
+            "active_leases",
+            "eval_running",
+            "vision_active",
+            "proactivity_paused"
+          ]
+        },
+        "device_state": {
+          "type": "object",
+          "required": [
+            "active_device_id",
+            "connected_devices",
+            "host_reachable",
+            "gaming_detected",
+            "quiet_hours"
+          ]
+        },
+        "overlays": {
+          "type": "object",
+          "required": ["diagnostic", "maintenance", "learning"]
+        }
+      }
+    },
+    "SharedUIState": {
+      "required": [
+        "schema",
+        "state_version",
+        "updated_at_utc",
+        "presence",
+        "operating_state",
+        "active_device_id",
+        "headline",
+        "active_tasks_count",
+        "pending_approvals_count",
+        "mic_muted",
+        "host_reachable"
+      ],
+      "invariants": [
+        "presence ist eine reine Projektion aus OperatingState.",
+        "headline hat maximal 48 Zeichen (Nexus-/Kompaktdisplay-Budget).",
+        "Kompakte Basisprojektion (ohne optionalen Chat-Verlauf) serialisiert unter 1024 Bytes."
+      ],
+      "fields": {
+        "schema": { "type": "string", "const": "evolution.shared_ui_state.v1" },
+        "state_version": { "type": "integer", "min": 1 },
+        "updated_at_utc": { "type": "string", "format": "iso8601_utc" },
+        "presence": { "type": "string", "enum_ref": "presence_states" },
+        "operating_state": { "type": "object", "ref": "OperatingState" },
+        "active_device_id": { "type": "string", "min_length": 3, "max_length": 64 },
+        "headline": { "type": "string", "min_length": 1, "max_length": 48 },
+        "detail_text": { "type": "string", "optional": true, "max_length": 240 },
+        "telemetry_brief": { "type": "object", "optional": true },
+        "active_tasks_count": { "type": "integer", "min": 0 },
+        "pending_approvals_count": { "type": "integer", "min": 0 },
+        "mic_muted": { "type": "boolean" },
+        "host_reachable": { "type": "boolean" },
+        "brand_summary": { "type": "object", "optional": true },
+        "last_turn": { "type": "object", "optional": true }
+      }
+    },
+    "CapabilityDescriptor": {
+      "required": [
+        "capability_id",
+        "component_id",
+        "version",
+        "kind",
+        "risk_tier",
+        "offline_capable",
+        "gaming_allowed",
+        "privacy_scope"
+      ],
+      "fields": {
+        "capability_id": { "type": "string", "min_length": 3, "max_length": 96 },
+        "component_id": { "type": "string", "min_length": 2, "max_length": 64 },
+        "version": { "type": "string", "min_length": 1, "max_length": 32 },
+        "kind": { "type": "string", "enum_ref": "capability_kinds" },
+        "risk_tier": { "type": "integer", "min": 0, "max": 3 },
+        "offline_capable": { "type": "boolean" },
+        "gaming_allowed": { "type": "boolean" },
+        "privacy_scope": { "type": "string", "enum_ref": "privacy_scopes" }
+      }
+    },
+    "ProviderStatus": {
+      "required": [
+        "provider_id",
+        "kind",
+        "available",
+        "loaded",
+        "warm",
+        "vram_mb",
+        "ram_mb",
+        "budget"
+      ],
+      "fields": {
+        "provider_id": { "type": "string", "min_length": 2, "max_length": 64 },
+        "kind": { "type": "string", "enum_ref": "provider_kinds" },
+        "model": { "type": "string", "optional": true, "max_length": 96 },
+        "available": { "type": "boolean" },
+        "loaded": { "type": "boolean" },
+        "warm": { "type": "boolean" },
+        "vram_mb": { "type": "integer", "min": 0 },
+        "ram_mb": { "type": "integer", "min": 0 },
+        "avg_latency_ms": { "type": "number", "optional": true, "min": 0 },
+        "budget": {
+          "type": "object",
+          "required": ["used_requests", "used_tokens", "cost_eur_est", "hard_stopped"]
+        },
+        "last_error": { "type": "string", "optional": true }
+      }
+    },
+    "ResourceLease": {
+      "required": [
+        "lease_id",
+        "fencing_token",
+        "holder_component",
+        "workload_kind",
+        "priority",
+        "cpu_threads",
+        "ram_mb",
+        "vram_mb",
+        "network_class",
+        "max_cost_eur",
+        "ttl_sec",
+        "preemptible",
+        "state",
+        "granted_at_utc",
+        "expires_at_utc"
+      ],
+      "invariants": [
+        "priority 0 (gaming) verdrängt stets P1–P4 und setzt KI-VRAM-Budget auf 0.",
+        "fencing_token ist streng monoton steigend pro Coordinator-Laufzeit."
+      ],
+      "fields": {
+        "lease_id": { "type": "string", "min_length": 6, "max_length": 64 },
+        "fencing_token": { "type": "integer", "min": 1 },
+        "holder_component": { "type": "string", "min_length": 2, "max_length": 64 },
+        "workload_kind": { "type": "string", "enum_ref": "workload_kinds" },
+        "priority": { "type": "integer", "min": 0, "max": 4 },
+        "cpu_threads": { "type": "integer", "min": 0, "max": 64 },
+        "ram_mb": { "type": "integer", "min": 0 },
+        "vram_mb": { "type": "integer", "min": 0 },
+        "network_class": { "type": "string", "enum_ref": "network_classes" },
+        "max_cost_eur": { "type": "number", "min": 0 },
+        "ttl_sec": { "type": "integer", "min": 1, "max": 86400 },
+        "preemptible": { "type": "boolean" },
+        "state": { "type": "string", "enum_ref": "lease_states" },
+        "granted_at_utc": { "type": "string", "format": "iso8601_utc" },
+        "expires_at_utc": { "type": "string", "format": "iso8601_utc" }
+      }
+    },
+    "BrandConfig": {
+      "required": ["schema", "brand", "products", "texts"],
+      "invariants": [
+        "Darf ausschließlich sichtbare Marken-/UI-Darstellung enthalten (B01).",
+        "Verboten: URLs, Ports, Dateipfade, Schlüssel, Secrets, Vertrags-IDs."
+      ],
+      "fields": {
+        "schema": { "type": "string", "const": "ecosystem.brand.v1" },
+        "brand": {
+          "type": "object",
+          "required": ["id", "display_name", "short_name", "organization", "colors"]
+        },
+        "products": { "type": "object" },
+        "texts": { "type": "object" }
+      }
+    }
+  }
+}
